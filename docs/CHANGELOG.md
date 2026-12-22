@@ -4,6 +4,14 @@
 
 ---
 
+## 📅 2026-12-22：修復台銀黃金、拆分抓價與推播、擴充觀察名單
+*   **黃金**：改抓台灣銀行黃金存摺 `/gold/csv/{YYYY-MM}/TWD/0` 與 `/gold/chart/{YYYY-MM}/TWD`。驗證頁無法突破、找不到表格、或最新日期過舊時，程式以非零狀態結束。
+*   **價格標準**：儀表板、LINE 摘要與黃金警報改用本行買入（`buy_price`）。賣出價仍寫進 CSV。
+*   **抓取與推播分離**：`python scripts/fetch_quotes.py` 更新 CSV 並寫 `data/latest.json`，不需要 LINE 密鑰。`daily_update.yml` 負責排程抓價；`notify.yml` 負責 LINE。
+*   **觀察名單**：儀表板擴成 12 張卡片，新增志強-KY 6768、USD/CNY、CNY/TWD。
+
+---
+
 ## 📅 2026-02-15：專案啟動與核心架構
 *   **目標**：建立一個能追蹤金價與匯率的個人工具，並克服先前 Playwright 環境安裝的限制。
 *   **關鍵動作**：

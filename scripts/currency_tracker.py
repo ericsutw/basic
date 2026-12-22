@@ -8,7 +8,6 @@ import argparse
 import sys
 import pandas as pd
 import yfinance as yf
-from datetime import datetime, timedelta
 from pathlib import Path
 
 # Add script directory to path to import local modules
@@ -23,74 +22,147 @@ CURRENCY_PAIRS = {
     'BTC': {'ticker': 'BTC-USD', 'name': 'Bitcoin (BTC) vs USD'},
     'USDTWD': {'ticker': 'TWD=X', 'name': 'USD vs NTD (TWD)'},
     'USDVND': {'ticker': 'VND=X', 'name': 'USD vs VND'},
+    'USDCNY': {'ticker': 'CNY=X', 'name': 'USD vs CNY'},
+    'CNYTWD': {'ticker': 'CNYTWD=X', 'name': 'CNY vs TWD'},
     'TSMC': {'ticker': '2330.TW', 'name': 'TSMC (2330)'},
     'UMC': {'ticker': '2303.TW', 'name': 'UMC (2303)'},
     'Creative': {'ticker': '3443.TW', 'name': 'Creative (3443)'},
+    'SPG': {'ticker': '6768.TW', 'name': 'SPG (6768)'},
     'IntlGold': {'ticker': 'GC=F', 'name': 'Intl Gold (USD/oz)'},
     'NTDVND': {'ticker': 'CALCULATED', 'name': 'NTD vs VND (Cross Rate)'}
 }
+
+# Yahoo 日線幾乎沒有 CNYTWD=X 歷史，改抓較長的小時線再交給儲存層收斂成日資料。
+HISTORY_FALLBACKS = {
+    'CNYTWD': [('730d', '1h'), ('60d', '15m')],
+}
+
+
+def _flatten_download(df: pd.DataFrame) -> pd.DataFrame:
+    if df is None or df.empty:
+        return pd.DataFrame()
+    frame = df.copy()
+    if isinstance(frame.columns, pd.MultiIndex):
+        frame.columns = frame.columns.droplevel(1)
+    return frame
+
+
+def _history_span_days(storage: CurrencyStorage, code: str) -> int:
+    frame = storage.load_data(code)
+    if frame.empty or 'Date' not in frame.columns:
+        return 0
+    dates = pd.to_datetime(frame['Date'], utc=True)
+    return int((dates.max() - dates.min()).days)
+
 
 class CurrencyTracker:
     def __init__(self):
         self.storage = CurrencyStorage()
         self.visualizer = CurrencyVisualizer(self.storage)
 
-    def update(self):
-        """更新所有匯率資料"""
+    def _download(self, ticker: str, period: str, interval: str) -> pd.DataFrame:
+        return _flatten_download(
+            yf.download(ticker, period=period, interval=interval, progress=False)
+        )
+
+    def _ensure_history(self, code: str, ticker: str) -> bool:
+        """新標的或歷史太短時補齊日線，讓儀表板 1M 以上區間有點可畫。"""
+        if _history_span_days(self.storage, code) >= 60:
+            return True
+
+        print(f"  [{code}] 歷史不足 60 天，補抓較長區間...")
+        daily = self._download(ticker, period='max', interval='1d')
+        if not daily.empty:
+            self.storage.save_data(code, daily)
+
+        if _history_span_days(self.storage, code) >= 60:
+            print(f"  [{code}] 日線歷史已補齊，約 {_history_span_days(self.storage, code)} 天")
+            return True
+
+        for period, interval in HISTORY_FALLBACKS.get(code, [('1y', '1h'), ('60d', '15m')]):
+            extra = self._download(ticker, period=period, interval=interval)
+            if extra.empty:
+                continue
+            self.storage.save_data(code, extra)
+            if _history_span_days(self.storage, code) >= 60:
+                print(
+                    f"  [{code}] 以 {period}/{interval} 補齊歷史，"
+                    f"約 {_history_span_days(self.storage, code)} 天"
+                )
+                return True
+
+        print(f"  [ERROR] {code} 歷史仍不足 60 天，無法畫完整趨勢圖")
+        return False
+
+    def update(self) -> bool:
+        """更新所有匯率資料。任一關鍵來源失敗時回傳 False。"""
         print("開始更新匯率資料...\n")
-        
+        failures = []
+
         # 1. 更新標準 Tickers
         for code, info in CURRENCY_PAIRS.items():
             ticker = info['ticker']
             if ticker == 'CALCULATED':
                 continue
-            
-            # 檢查市場交易時段
-            if not is_taiwan_market_open(code):
+
+            file_exists = self.storage.get_file_path(code).exists()
+            needs_history = _history_span_days(self.storage, code) < 60
+            market_open = is_taiwan_market_open(code)
+
+            # 還沒有本地檔、或歷史太短時仍抓一次，否則新標的在收盤後無法進 latest.json。
+            if not market_open and file_exists and not needs_history:
                 print(f"[{code}] 非交易時段，跳過更新...")
                 continue
-                
+
             print(f"[{code}] 正在抓取 {ticker} ({info['name']})...")
             try:
+                if needs_history and not self._ensure_history(code, ticker):
+                    failures.append(code)
+                    continue
+
                 # 抓取最近 7 天的 15 分鐘 K 線資料 (Intraday alerts)
-                df = yf.download(ticker, period="7d", interval="15m", progress=False)
-                
+                df = self._download(ticker, period="7d", interval="15m")
+
                 if df.empty:
                     # 如果 15m 沒資料，嘗試抓取 1d (歷史備援)
-                    df = yf.download(ticker, period="max", interval="1d", progress=False)
-                
+                    df = self._download(ticker, period="max", interval="1d")
+
                 if df.empty:
                     print(f"  [NO DATA] 無資料: {ticker}")
+                    failures.append(code)
                     continue
-                
-                # Flatten MultiIndex columns (yfinance > 0.2.x)
-                if isinstance(df.columns, pd.MultiIndex):
-                    df.columns = df.columns.droplevel(1)
-                
+
                 count = len(df)
                 self.storage.save_data(code, df)
+                latest = self.storage.get_latest_price(code)
+                if latest is None or pd.isna(latest.get('Close')):
+                    print(f"  [ERROR] {code} 寫入後仍沒有有效收盤價")
+                    failures.append(code)
+                    continue
                 print(f"  [OK] 更新完成，共 {count} 筆資料 (15m interval)")
-                
+
             except Exception as e:
                 print(f"  [ERROR] 更新失敗: {e}")
+                failures.append(code)
 
         # 2. 計算交叉匯率 NTD vs VND
         print(f"\n[NTDVND] 正在計算交叉匯率 NTD vs VND...")
         try:
             df_twd = self.storage.load_data('USDTWD')
             df_vnd = self.storage.load_data('USDVND')
-            
+
             if df_twd.empty or df_vnd.empty:
                 print("  [ERROR] 缺少 USDTWD 或 USDVND 資料，無法計算")
+                failures.append('NTDVND')
             else:
                 # 確保 Date 是 datetime 格式並轉為 UTC 進行對齊
                 df_twd['Date'] = pd.to_datetime(df_twd['Date'], utc=True)
                 df_vnd['Date'] = pd.to_datetime(df_vnd['Date'], utc=True)
-                
+
                 # 合併資料 (Inner Join by Date)
-                merged = pd.merge(df_twd[['Date', 'Close']], df_vnd[['Date', 'Close']], 
+                merged = pd.merge(df_twd[['Date', 'Close']], df_vnd[['Date', 'Close']],
                                  on='Date', how='inner', suffixes=('_TWD', '_VND'))
-                
+
                 if merged.empty:
                     print("  [WARN] 合併後無重疊時間點，嘗試依日期對稱 (Asof Join)...")
                     # 如果 15m 時間點沒對上，可以用 asof join
@@ -99,22 +171,36 @@ class CurrencyTracker:
                     merged = pd.merge_asof(df_twd[['Date', 'Close']], df_vnd[['Date', 'Close']],
                                          on='Date', suffixes=('_TWD', '_VND'))
 
-                # 計算 1 TWD = ? VND
-                merged['Close'] = merged['Close_VND'] / merged['Close_TWD']
-                
-                # 儲存
-                result = merged[['Date', 'Close']]
-                self.storage.save_data('NTDVND', result)
-                print(f"  [OK] 計算完成，共 {len(result)} 筆資料")
-                
+                if merged.empty:
+                    print("  [ERROR] 交叉匯率沒有可對齊的資料")
+                    failures.append('NTDVND')
+                else:
+                    # 計算 1 TWD = ? VND
+                    merged['Close'] = merged['Close_VND'] / merged['Close_TWD']
+
+                    # 儲存
+                    result = merged[['Date', 'Close']]
+                    self.storage.save_data('NTDVND', result)
+                    print(f"  [OK] 計算完成，共 {len(result)} 筆資料")
+
         except Exception as e:
             print(f"  [ERROR] 計算失敗: {e}")
+            failures.append('NTDVND')
+
+        if failures:
+            unique = []
+            for code in failures:
+                if code not in unique:
+                    unique.append(code)
+            print("\n✗ 匯率／股票更新失敗：" + ", ".join(unique))
+            return False
+        return True
 
     def list_pairs(self):
         """列出所有幣別與最新價格"""
         print(f"\n{'代碼':<10} {'名稱':<25} {'最新價格':<15} {'日期':<12}")
         print("-" * 65)
-        
+
         for code, info in CURRENCY_PAIRS.items():
             latest = self.storage.get_latest_price(code)
             if latest is not None:
@@ -134,7 +220,7 @@ class CurrencyTracker:
 
         info = CURRENCY_PAIRS[pair]
         save_path = f"data/currency_{pair}_{range_arg}.png" if save else None
-        
+
         print(f"正在顯示 {info['name']} ({range_arg}) 趨勢圖...")
         self.visualizer.plot_trend(pair, info['name'], range_arg, save_path=save_path)
 
@@ -159,7 +245,7 @@ def main():
     tracker = CurrencyTracker()
 
     if args.command == 'update':
-        tracker.update()
+        sys.exit(0 if tracker.update() else 1)
     elif args.command == 'list':
         tracker.list_pairs()
     elif args.command == 'show':

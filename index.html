@@ -165,21 +165,43 @@
             { code: 'USDTWD', name: 'USD vs NTD', file: 'data/currency/USDTWD.csv', field: 'Close' },
             { code: 'USDVND', name: 'USD vs VND', file: 'data/currency/USDVND.csv', field: 'Close' },
             { code: 'NTDVND', name: 'NTD vs VND', file: 'data/currency/NTDVND.csv', field: 'Close' },
-            { code: 'GOLD', name: 'Gold (TWD/g)', file: 'data/gold_prices.csv', field: 'sell_price', dateField: 'date' }
+            { code: 'USDCNY', name: 'USD vs CNY', file: 'data/currency/USDCNY.csv', field: 'Close' },
+            { code: 'CNYTWD', name: 'CNY vs TWD', file: 'data/currency/CNYTWD.csv', field: 'Close' },
+            { code: 'GOLD', name: 'Gold (TWD/g)', file: 'data/gold_prices.csv', field: 'buy_price', dateField: 'date' },
+            { code: 'TSMC', name: '台積電 2330 (TWD)', file: 'data/currency/TSMC.csv', field: 'Close' },
+            { code: 'UMC', name: '聯電 2303 (TWD)', file: 'data/currency/UMC.csv', field: 'Close' },
+            { code: 'Creative', name: '創意 3443 (TWD)', file: 'data/currency/Creative.csv', field: 'Close' },
+            { code: 'SPG', name: '志強-KY 6768 (TWD)', file: 'data/currency/SPG.csv', field: 'Close' },
+            { code: 'IntlGold', name: '國際金價 (USD/oz)', file: 'data/currency/IntlGold.csv', field: 'Close' }
         ];
 
         let currentSym = null;
         let currentData = [];
         let chartInstance = null;
 
+        function isValidPriceRow(row, dateField, valField) {
+            if (!row || !row[dateField]) return false;
+            const raw = row[valField];
+            if (raw === undefined || raw === null || String(raw).trim() === '') return false;
+            const value = parseFloat(raw);
+            return Number.isFinite(value);
+        }
+
         async function loadData(file) {
-            return new Promise((resolve) => {
+            return new Promise((resolve, reject) => {
                 Papa.parse(file, {
                     download: true,
                     header: true,
                     skipEmptyLines: true,
                     complete: function (results) {
-                        resolve(results.data);
+                        if (results.errors && results.errors.length && (!results.data || results.data.length === 0)) {
+                            reject(results.errors[0]);
+                            return;
+                        }
+                        resolve(results.data || []);
+                    },
+                    error: function (err) {
+                        reject(err);
                     }
                 });
             });
@@ -192,10 +214,10 @@
             for (const sym of symbols) {
                 try {
                     let data = await loadData(sym.file);
-                    // 過濾無效資料
+                    // 過濾無效資料（缺日期、缺價格、NaN）
                     const valField = sym.field || 'Close';
                     const dateField = sym.dateField || 'Date';
-                    data = data.filter(row => row[dateField] && row[valField]);
+                    data = data.filter(row => isValidPriceRow(row, dateField, valField));
 
                     if (data.length === 0) continue;
 
@@ -210,11 +232,13 @@
                     let changeHtml = '';
                     if (prev) {
                         const prevValue = parseFloat(prev[valField]);
-                        const diff = priceValue - prevValue;
-                        const pct = (diff / prevValue) * 100;
-                        const cls = diff >= 0 ? 'up' : 'down';
-                        const sign = diff >= 0 ? '▲' : '▼';
-                        changeHtml = `<div class="change ${cls}">${sign} ${Math.abs(diff).toFixed(2)} (${Math.abs(pct).toFixed(2)}%)</div>`;
+                        if (Number.isFinite(prevValue) && prevValue !== 0) {
+                            const diff = priceValue - prevValue;
+                            const pct = (diff / prevValue) * 100;
+                            const cls = diff >= 0 ? 'up' : 'down';
+                            const sign = diff >= 0 ? '▲' : '▼';
+                            changeHtml = `<div class="change ${cls}">${sign} ${Math.abs(diff).toFixed(2)} (${Math.abs(pct).toFixed(2)}%)</div>`;
+                        }
                     }
 
                     const card = document.createElement('div');
@@ -260,7 +284,7 @@
             const valField = currentSym.field || 'Close';
             const dateField = currentSym.dateField || 'Date';
 
-            let plotData = [...currentData];
+            let plotData = currentData.filter(d => isValidPriceRow(d, dateField, valField));
             const now = new Date();
             let cutoff = null;
 

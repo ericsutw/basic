@@ -1,0 +1,116 @@
+{
+  "generated_at": "2026-12-22T15:27:07.498553+08:00",
+  "quotes": {
+    "Gold": {
+      "price": 3819.0,
+      "previous_close": 3859.0,
+      "change_percent": -1.036538,
+      "quote_timestamp": "2026-12-22T00:00:00+08:00",
+      "timezone": "Asia/Taipei",
+      "source": "Bank of Taiwan 黃金存摺 TWD 營業時間本行買入 (rate.bot.com.tw)",
+      "stale": false,
+      "buy_price": 3819.0,
+      "sell_price": 3863.0
+    },
+    "USDTWD": {
+      "price": 33.10900115966797,
+      "previous_close": 33.018001556396484,
+      "change_percent": 0.275606,
+      "quote_timestamp": "2026-12-22T07:15:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance TWD=X",
+      "stale": false
+    },
+    "USDVND": {
+      "price": 26120.0,
+      "previous_close": 26120.0,
+      "change_percent": 0.0,
+      "quote_timestamp": "2026-12-22T03:45:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance VND=X",
+      "stale": false
+    },
+    "BTC": {
+      "price": 44852.078125,
+      "previous_close": 45132.48046875,
+      "change_percent": -0.621287,
+      "quote_timestamp": "2026-12-22T07:15:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance BTC-USD",
+      "stale": false
+    },
+    "TSMC": {
+      "price": 2155.0,
+      "previous_close": 2195.0,
+      "change_percent": -1.822323,
+      "quote_timestamp": "2026-12-22T05:00:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance 2330.TW",
+      "stale": false
+    },
+    "UMC": {
+      "price": 85.5,
+      "previous_close": 88.30000305175781,
+      "change_percent": -3.171011,
+      "quote_timestamp": "2026-12-22T05:00:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance 2303.TW",
+      "stale": false
+    },
+    "Creative": {
+      "price": 6725.0,
+      "previous_close": 6805.0,
+      "change_percent": -1.175606,
+      "quote_timestamp": "2026-12-22T05:00:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance 3443.TW",
+      "stale": false
+    },
+    "SPG": {
+      "price": 59.29999923706055,
+      "previous_close": 59.29999923706055,
+      "change_percent": 0.0,
+      "quote_timestamp": "2026-12-22T05:00:00+00:00",
+      "timezone": "Asia/Taipei",
+      "source": "Yahoo Finance 6768.TW",
+      "stale": false
+    },
+    "USDCNY": {
+      "price": 6.709000110626221,
+      "previous_close": 6.694399833679199,
+      "change_percent": 0.218097,
+      "quote_timestamp": "2026-12-22T07:15:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance CNY=X",
+      "stale": false
+    },
+    "CNYTWD": {
+      "price": 4.941999912261963,
+      "previous_close": 4.928699970245361,
+      "change_percent": 0.269847,
+      "quote_timestamp": "2026-12-22T07:15:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance CNYTWD=X",
+      "stale": false
+    },
+    "IntlGold": {
+      "price": 3615.199951171875,
+      "previous_close": 3646.89990234375,
+      "change_percent": -0.86923,
+      "quote_timestamp": "2026-12-22T07:15:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance GC=F",
+      "stale": false
+    },
+    "NTDVND": {
+      "price": 789.6248717488322,
+      "previous_close": 791.0836140517367,
+      "change_percent": -0.184398,
+      "quote_timestamp": "2026-12-22T03:45:00+00:00",
+      "timezone": "UTC",
+      "source": "Cross rate USDVND / USDTWD",
+      "stale": false
+    }
+  },
+  "alerts": []
+}
