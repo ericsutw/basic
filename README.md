@@ -2,6 +2,21 @@
 
 Welcome to your personal Python automation workspace! This project is a collection of scripts and tools designed to help you control your computer and automate daily tasks.
 
+## 行情追蹤
+
+觀察標的：台銀黃金存摺（本行買入／本行賣出）、BTC、USD/TWD、USD/VND、TWD/VND、USD/CNY、CNY/TWD、台積電 2330、聯電 2303、創意 3443、志強-KY 6768、國際金價 GC=F。儀表板卡片、LINE 摘要與黃金異常波動一律使用 **本行買入價**。
+
+抓價不需要 LINE 密鑰。在專案根目錄執行：
+
+```bash
+pip install -r requirements.txt
+python scripts/fetch_quotes.py
+```
+
+這會更新 `data/` 底下的 CSV，並寫入 `data/latest.json`。若台銀回傳瀏覽器驗證頁，腳本會改用本機 Chrome／Chromium（可設 `CHROME_PATH`）。找不到資料表格、回傳空值、或黃金最新日期超過 10 天時，程式以非零狀態結束，不會假裝更新完成。
+
+`.github/workflows/daily_update.yml` 每 30 分鐘抓價並推送 CSV 與 `data/latest.json`，本身不呼叫 LINE。`data/latest.json` 進入 `main` 後，`.github/workflows/notify.yml` 才發送 LINE。沒有 LINE secrets 時，抓價仍可獨立完成。
+
 ## Structure
 
 - `scripts/`: Contains individual automation scripts.
