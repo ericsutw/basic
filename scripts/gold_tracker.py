@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from gold_price_scraper import GoldPriceScraper, GoldScrapeError, RateLimitError
 from gold_price_storage import GoldPriceStorage
 from gold_price_visualizer import GoldPriceVisualizer
+import pandas as pd
 
 
 class GoldTracker:
@@ -135,18 +136,6 @@ class GoldTracker:
         """
         print("\n檢查並更新黃金價格資料...")
         try:
-            now = datetime.now()
-            latest_price = self.storage.get_latest_price()
-            # 週末台銀休市。若本地已有上一個營業日牌價，就不要再打驗證頁。
-            if now.weekday() >= 5 and latest_price and latest_price.get("date") is not None:
-                latest_day = self._as_date(latest_price.get("date"))
-                if latest_day is not None and (now.date() - latest_day).days <= 3:
-                    print(
-                        f"週末休市，沿用 {latest_day} 本行買入 "
-                        f"{float(latest_price.get('buy_price')):,.0f}"
-                    )
-                    return True
-
             # 取得本地最新資料日期，避免漏掉長時間未更新的資料
             latest_price = self.storage.get_latest_price()
             if latest_price and 'date' in latest_price:
@@ -164,15 +153,28 @@ class GoldTracker:
                 start_date = datetime.now() - timedelta(days=30)
                 print(f"本地無黃金資料，預設更新起點為: {start_date.date()}")
             
-            # 執行 fetch (智能模式會自動略過已存在的日期)
+            # 近兩個月強制重抓，確保寫入的是當日最後一筆掛牌，而不是較早的營業盤。
+            refresh_start = (datetime.now() - timedelta(days=70)).replace(day=1)
             success = self.fetch(
-                start_date=start_date,
+                start_date=min(start_date, refresh_start),
                 end_date=datetime.now(),
-                force=False
+                force=True
             )
             if not success:
                 print("\n✗ 黃金價格資料更新失敗")
                 return False
+
+            latest_price = self.storage.get_latest_price()
+            latest_day = self._as_date(latest_price.get("date") if latest_price else None)
+            if latest_day is not None:
+                last_posting = self.scraper.fetch_day_last_posting(datetime.combine(latest_day, datetime.min.time()))
+                if last_posting:
+                    self.storage.merge_and_save(pd.DataFrame([last_posting]))
+                    print(
+                        f"已改用 {latest_day} 最後掛牌："
+                        f"本行買入 {float(last_posting['buy_price']):,.0f} / "
+                        f"本行賣出 {float(last_posting['sell_price']):,.0f}"
+                    )
 
             latest_price = self.storage.get_latest_price()
             latest_day = self._as_date(latest_price.get("date") if latest_price else None)

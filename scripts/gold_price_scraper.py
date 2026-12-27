@@ -4,10 +4,13 @@ Gold Price Scraper Module
 從台灣銀行網站抓取黃金存摺牌價（新台幣，營業時間）。
 
 牌價頁目前是：
-  https://rate.bot.com.tw/gold/chart/{YYYY-MM}/TWD
+  https://rate.bot.com.tw/gold/chart/{YYYY-MM}/TWD/1
 對應的 CSV 下載是：
-  https://rate.bot.com.tw/gold/csv/{YYYY-MM}/TWD/0
-最後一段 0 是營業時間牌價（1 為盤後）。欄位含本行買入、本行賣出。
+  https://rate.bot.com.tw/gold/csv/{YYYY-MM}/TWD/1
+最後一段 1 是盤後牌價，代表當日最後一筆掛牌。0 是營業時間，月資料只保留較早的一筆。
+單日全部掛牌：
+  https://rate.bot.com.tw/gold/chart/{YYYY-MM-DD}/TWD/1
+欄位含本行買入、本行賣出。
 """
 
 import io
@@ -96,6 +99,41 @@ def parse_gold_csv(text: str) -> pd.DataFrame:
     if not {"date", "buy", "sell"} <= set(k for k in columns if k):
         raise GoldScrapeError(f"黃金牌價 CSV 欄位無法辨識: {list(frame.columns)}")
     return _prices_frame(frame[columns["date"]], frame[columns["buy"]], frame[columns["sell"]])
+
+
+def parse_gold_day_html(text: str, day: str) -> pd.DataFrame:
+    """Parse one day's timed postings and keep chronological order."""
+    if not text or _is_challenge(text):
+        raise GoldScrapeError("回應不是黃金牌價網頁")
+    soup = BeautifulSoup(text, "html.parser")
+    for table in soup.find_all("table"):
+        headers = [cell.get_text(strip=True) for cell in table.find_all("th")]
+        kinds = [_header_kind(name) for name in headers]
+        if not {"buy", "sell"} <= {kind for kind in kinds if kind}:
+            continue
+        time_idx = next((i for i, name in enumerate(headers) if "時間" in name or name.lower() == "time"), None)
+        buy_idx = kinds.index("buy")
+        sell_idx = kinds.index("sell")
+        rows = []
+        tbody = table.find("tbody") or table
+        for tr in tbody.find_all("tr"):
+            cols = tr.find_all("td")
+            if len(cols) <= max(buy_idx, sell_idx):
+                continue
+            time_text = cols[time_idx].get_text(strip=True) if time_idx is not None and time_idx < len(cols) else "00:00"
+            rows.append({
+                "date": pd.to_datetime(f"{day} {time_text}", errors="coerce"),
+                "buy_price": pd.to_numeric(str(cols[buy_idx].get_text(strip=True)).replace(",", ""), errors="coerce"),
+                "sell_price": pd.to_numeric(str(cols[sell_idx].get_text(strip=True)).replace(",", ""), errors="coerce"),
+            })
+        frame = pd.DataFrame(rows).dropna(subset=["date", "buy_price", "sell_price"])
+        if frame.empty:
+            continue
+        frame = frame.sort_values("date")
+        frame["date"] = pd.to_datetime(day)
+        frame["timestamp"] = datetime.now().isoformat()
+        return frame
+    raise GoldScrapeError("未找到單日黃金牌價資料表格")
 
 
 def parse_gold_html(text: str) -> pd.DataFrame:
@@ -259,8 +297,8 @@ class GoldPriceScraper:
 
     def _fetch_month(self, year: str, month: str) -> pd.DataFrame:
         period = f"{year}-{month}"
-        csv_url = f"https://rate.bot.com.tw/gold/csv/{period}/TWD/0"
-        chart_url = f"https://rate.bot.com.tw/gold/chart/{period}/TWD?Lang=zh-TW"
+        csv_url = f"https://rate.bot.com.tw/gold/csv/{period}/TWD/1"
+        chart_url = f"https://rate.bot.com.tw/gold/chart/{period}/TWD/1?Lang=zh-TW"
         errors = []
 
         print(f"正在查詢 {year}年{month}月 營業時間黃金存摺牌價...")
@@ -349,6 +387,33 @@ class GoldPriceScraper:
         end = max(end for _start, end in missing_ranges)
         print(f"\n查詢範圍: {start.date()} 到 {end.date()}")
         return self.fetch_data(start, end, wait_if_needed=wait_if_needed)
+
+    def fetch_day_last_posting(self, day: datetime) -> Optional[dict]:
+        """Return the last posting of one calendar day, preferring the after-hours page."""
+        stamp = pd.Timestamp(day).strftime("%Y-%m-%d")
+        urls = [
+            f"https://rate.bot.com.tw/gold/chart/{stamp}/TWD/1?Lang=zh-TW",
+            f"https://rate.bot.com.tw/gold/chart/{stamp}/TWD?Lang=zh-TW",
+        ]
+        last_error = None
+        for url in urls:
+            try:
+                text = self._get(url)
+                frame = parse_gold_day_html(text, stamp)
+                if frame.empty:
+                    continue
+                latest = frame.iloc[-1]
+                return {
+                    "date": latest["date"],
+                    "buy_price": latest["buy_price"],
+                    "sell_price": latest["sell_price"],
+                    "timestamp": latest["timestamp"],
+                }
+            except GoldScrapeError as exc:
+                last_error = exc
+        if last_error:
+            print(f"  單日最後掛牌讀取失敗 {stamp}：{last_error}")
+        return None
 
     def get_latest_price(self, wait_if_needed: bool = True) -> Optional[dict]:
         """
