@@ -36,6 +36,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Confirm watchlist
+        run: python -c "import sys; sys.path.insert(0, 'scripts'); from watchlist import required_ids; print('enabled', ','.join(required_ids()))"
+
       - name: Send LINE message
         env:
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}

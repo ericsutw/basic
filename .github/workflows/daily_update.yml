@@ -57,3 +57,4 @@ jobs:
             data/gold_prices.csv \
             data/gold_prices_backup.csv \
             data/currency
+            data/watchlist.json

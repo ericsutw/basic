@@ -135,6 +135,18 @@ class GoldTracker:
         """
         print("\n檢查並更新黃金價格資料...")
         try:
+            now = datetime.now()
+            latest_price = self.storage.get_latest_price()
+            # 週末台銀休市。若本地已有上一個營業日牌價，就不要再打驗證頁。
+            if now.weekday() >= 5 and latest_price and latest_price.get("date") is not None:
+                latest_day = self._as_date(latest_price.get("date"))
+                if latest_day is not None and (now.date() - latest_day).days <= 3:
+                    print(
+                        f"週末休市，沿用 {latest_day} 本行買入 "
+                        f"{float(latest_price.get('buy_price')):,.0f}"
+                    )
+                    return True
+
             # 取得本地最新資料日期，避免漏掉長時間未更新的資料
             latest_price = self.storage.get_latest_price()
             if latest_price and 'date' in latest_price:

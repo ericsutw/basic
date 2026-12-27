@@ -12,45 +12,22 @@ import pytz
 sys.path.insert(0, str(Path(__file__).parent))
 
 from currency_storage import CurrencyStorage
+from freshness import evaluate_freshness
 from gold_price_storage import GoldPriceStorage
+from watchlist import enabled_symbols, load_watchlist, quote_meta, required_ids, summary_ids
 
 ROOT = Path(__file__).resolve().parent.parent
 TAIPEI = pytz.timezone("Asia/Taipei")
 UTC = pytz.UTC
 
-# LINE 每日摘要的順序。NTDVND 有進 latest.json，但不在現有摘要裡。
-SUMMARY_SYMBOLS = [
-    "Gold",
-    "USDTWD",
-    "USDVND",
-    "BTC",
-    "TSMC",
-    "UMC",
-    "Creative",
-    "SPG",
-    "USDCNY",
-    "CNYTWD",
-    "IntlGold",
-]
-REQUIRED_SYMBOLS = SUMMARY_SYMBOLS + ["NTDVND"]
 
-QUOTE_META = {
-    "Gold": {
-        "timezone": "Asia/Taipei",
-        "source": "Bank of Taiwan 黃金存摺 TWD 營業時間本行買入 (rate.bot.com.tw)",
-    },
-    "BTC": {"timezone": "UTC", "source": "Yahoo Finance BTC-USD"},
-    "USDTWD": {"timezone": "UTC", "source": "Yahoo Finance TWD=X"},
-    "USDVND": {"timezone": "UTC", "source": "Yahoo Finance VND=X"},
-    "USDCNY": {"timezone": "UTC", "source": "Yahoo Finance CNY=X"},
-    "CNYTWD": {"timezone": "UTC", "source": "Yahoo Finance CNYTWD=X"},
-    "TSMC": {"timezone": "UTC", "source": "Yahoo Finance 2330.TW"},
-    "UMC": {"timezone": "UTC", "source": "Yahoo Finance 2303.TW"},
-    "Creative": {"timezone": "UTC", "source": "Yahoo Finance 3443.TW"},
-    "SPG": {"timezone": "Asia/Taipei", "source": "Yahoo Finance 6768.TW"},
-    "IntlGold": {"timezone": "UTC", "source": "Yahoo Finance GC=F"},
-    "NTDVND": {"timezone": "UTC", "source": "Cross rate USDVND / USDTWD"},
-}
+def _watchlist():
+    return load_watchlist()
+
+
+def _holidays(watchlist=None):
+    data = watchlist or _watchlist()
+    return set(data.get("taiwan_holidays") or [])
 
 
 def _number(value):
@@ -74,21 +51,13 @@ def _aware(value, assume_tz):
     return stamp
 
 
-def is_stale(symbol, quote_ts, now=None):
+def is_stale(symbol, quote_ts, now=None, item=None, holidays=None):
     """True when the stored quote is too old to treat as a current price."""
-    if quote_ts is None:
-        return True
-    now = now or datetime.now(UTC)
-    if now.tzinfo is None:
-        now = UTC.localize(now)
-    age = now - quote_ts.tz_convert(UTC)
-    if symbol == "Gold":
-        return age > pd.Timedelta(days=10)
-    if symbol in ("TSMC", "UMC", "Creative", "SPG"):
-        return age > pd.Timedelta(days=5)
-    if symbol == "BTC":
-        return age > pd.Timedelta(hours=6)
-    return age > pd.Timedelta(hours=72)
+    watchlist = _watchlist()
+    item = item or next((row for row in enabled_symbols(watchlist) if row["id"] == symbol), None)
+    holidays = holidays if holidays is not None else _holidays(watchlist)
+    result = evaluate_freshness(item or {"id": symbol}, quote_ts, holidays, now=now)
+    return result["status"] == "red"
 
 
 def previous_day_close(df, current_date):
@@ -131,7 +100,7 @@ def format_summary(quotes, now=None):
     now = now or datetime.now(TAIPEI)
     today_val = now.strftime("%m/%d")
     lines = ["📊 每日行情摘要"]
-    for symbol in SUMMARY_SYMBOLS:
+    for symbol in summary_ids():
         quote = quotes.get(symbol)
         if not quote or quote.get("price") is None:
             continue
@@ -144,7 +113,24 @@ def format_summary(quotes, now=None):
     return "\n".join(lines)
 
 
-def _gold_quote(storage: GoldPriceStorage, now):
+def _attach_freshness(quote, item, holidays, now, failed=False):
+    freshness = evaluate_freshness(
+        item,
+        quote.get("quote_timestamp") if quote else None,
+        holidays,
+        now=now,
+        failed=failed or quote is None,
+    )
+    if quote is None:
+        return None
+    quote["freshness"] = freshness
+    quote["stale"] = freshness["status"] == "red"
+    quote["name"] = item.get("name")
+    quote["category"] = item.get("category")
+    return quote
+
+
+def _gold_quote(storage: GoldPriceStorage, item, holidays, now):
     frame = storage.load_data()
     if frame.empty:
         return None
@@ -153,7 +139,7 @@ def _gold_quote(storage: GoldPriceStorage, now):
     previous = _number(frame.iloc[-2]["buy_price"]) if len(frame) > 1 else None
     price = _number(latest["buy_price"])
     quote_ts = _aware(latest["date"], TAIPEI)
-    meta = QUOTE_META["Gold"]
+    meta = quote_meta(item)
     quote = {
         "price": price,
         "previous_close": previous,
@@ -161,14 +147,15 @@ def _gold_quote(storage: GoldPriceStorage, now):
         "quote_timestamp": quote_ts.isoformat() if quote_ts is not None else None,
         "timezone": meta["timezone"],
         "source": meta["source"],
-        "stale": is_stale("Gold", quote_ts, now),
         "buy_price": price,
         "sell_price": _number(latest.get("sell_price")),
     }
+    quote = _attach_freshness(quote, item, holidays, now)
     return quote, str(latest["date"]), previous
 
 
-def _currency_quote(storage: CurrencyStorage, symbol, now):
+def _currency_quote(storage: CurrencyStorage, item, holidays, now):
+    symbol = item["id"]
     frame = storage.load_data(symbol)
     if frame.empty:
         return None
@@ -177,7 +164,7 @@ def _currency_quote(storage: CurrencyStorage, symbol, now):
     previous = previous_day_close(frame, latest["Date"])
     sequence_previous = _number(frame.iloc[-2]["Close"]) if len(frame) > 1 else None
     quote_ts = _aware(latest["Date"], "UTC")
-    meta = QUOTE_META[symbol]
+    meta = quote_meta(item)
     quote = {
         "price": price,
         "previous_close": previous,
@@ -185,8 +172,8 @@ def _currency_quote(storage: CurrencyStorage, symbol, now):
         "quote_timestamp": quote_ts.isoformat() if quote_ts is not None else None,
         "timezone": meta["timezone"],
         "source": meta["source"],
-        "stale": is_stale(symbol, quote_ts, now),
     }
+    quote = _attach_freshness(quote, item, holidays, now)
     return quote, str(latest["Date"]), sequence_previous
 
 
@@ -194,29 +181,51 @@ def detect_alerts(gold_storage=None, currency_storage=None, alerts_file=None):
     """Abnormal-move and price-target alerts. Not de-duplicated."""
     gold_storage = gold_storage or GoldPriceStorage()
     currency_storage = currency_storage or CurrencyStorage()
+    watchlist = _watchlist()
+    holidays = _holidays(watchlist)
+    items = {row["id"]: row for row in enabled_symbols(watchlist)}
     alerts_file = Path(alerts_file) if alerts_file else ROOT / "data" / "alerts.json"
-    if not alerts_file.exists():
-        return []
-    with open(alerts_file, "r", encoding="utf-8") as handle:
-        configs = json.load(handle).get("alerts", [])
+    configs = []
+    if alerts_file.exists():
+        with open(alerts_file, "r", encoding="utf-8") as handle:
+            configs = json.load(handle).get("alerts", [])
 
-    gold_parts = _gold_quote(gold_storage, datetime.now(UTC))
-    detected = []
+    # Watchlist thresholds are the source of truth for enabled symbols.
+    seen = set()
+    merged = []
     for alert in configs:
+        merged.append(alert)
+        seen.add((alert.get("symbol"), alert.get("type", "fluctuation")))
+    for item in items.values():
+        key = (item["id"], "fluctuation")
+        if key not in seen:
+            merged.append({
+                "symbol": item["id"],
+                "type": "fluctuation",
+                "abnormality_threshold": item.get("alert_threshold_pct", 2.0),
+            })
+
+    now = datetime.now(UTC)
+    gold_item = items.get("Gold")
+    gold_parts = _gold_quote(gold_storage, gold_item, holidays, now) if gold_item else None
+    detected = []
+    for alert in merged:
         symbol = alert["symbol"]
+        if symbol not in items:
+            continue
         alert_type = alert.get("type", "fluctuation")
         target_price = alert.get("target_price")
         direction = alert.get("direction", "below")
-        threshold = alert.get("abnormality_threshold", 2.0)
+        threshold = items[symbol].get("alert_threshold_pct", alert.get("abnormality_threshold", 2.0))
 
-        if symbol == "Gold":
+        if items[symbol].get("source") == "bot_gold":
             if gold_parts is None:
                 continue
             _quote, state_value, sequence_previous = gold_parts
             price = _quote["price"]
             name = "黃金 (Gold)"
         else:
-            parts = _currency_quote(currency_storage, symbol, datetime.now(UTC))
+            parts = _currency_quote(currency_storage, items[symbol], holidays, now)
             if parts is None:
                 continue
             _quote, state_value, sequence_previous = parts
@@ -226,20 +235,16 @@ def detect_alerts(gold_storage=None, currency_storage=None, alerts_file=None):
         if not price or not sequence_previous or not state_value:
             continue
 
-        messages = []
         change_pct = ((price - sequence_previous) / sequence_previous) * 100
         if abs(change_pct) >= threshold:
             trend = "🚨 異常變動"
             indicator = "📈" if change_pct > 0 else "📉"
-            messages.append(
-                f"{trend} {name}: {price:,.2f} {indicator} {abs(change_pct):.2f}% (相較於前次報價)"
-            )
             detected.append({
                 "symbol": symbol,
                 "type": "abnormal_move",
                 "state_key": f"{symbol}_{alert_type}",
                 "state_value": state_value,
-                "message": messages[-1],
+                "message": f"{trend} {name}: {price:,.2f} {indicator} {abs(change_pct):.2f}% (相較於前次報價)",
             })
 
         if alert_type == "price_target" and target_price is not None:
@@ -262,25 +267,25 @@ def detect_alerts(gold_storage=None, currency_storage=None, alerts_file=None):
 def build_payload(gold_storage=None, currency_storage=None):
     gold_storage = gold_storage or GoldPriceStorage()
     currency_storage = currency_storage or CurrencyStorage()
+    watchlist = _watchlist()
+    holidays = _holidays(watchlist)
     now = datetime.now(UTC)
     quotes = {}
 
-    gold_parts = _gold_quote(gold_storage, now)
-    if gold_parts is not None:
-        quotes["Gold"] = gold_parts[0]
-
-    for symbol in REQUIRED_SYMBOLS:
-        if symbol == "Gold":
-            continue
-        parts = _currency_quote(currency_storage, symbol, now)
+    for item in enabled_symbols(watchlist):
+        if item.get("source") == "bot_gold":
+            parts = _gold_quote(gold_storage, item, holidays, now)
+        else:
+            parts = _currency_quote(currency_storage, item, holidays, now)
         if parts is not None:
-            quotes[symbol] = parts[0]
+            quotes[item["id"]] = parts[0]
 
     generated = datetime.now(TAIPEI)
     return {
         "generated_at": generated.isoformat(),
         "quotes": quotes,
         "alerts": detect_alerts(gold_storage, currency_storage),
+        "watchlist": required_ids(watchlist),
     }
 
 
@@ -294,3 +299,8 @@ def write_payload(payload, path: Path) -> Path:
     )
     temporary.replace(path)
     return path
+
+
+# Backwards-compatible names used by fetch_quotes.py
+REQUIRED_SYMBOLS = required_ids()
+SUMMARY_SYMBOLS = summary_ids()
