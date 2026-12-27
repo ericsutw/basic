@@ -17,6 +17,7 @@ from currency_storage import CurrencyStorage
 from currency_visualizer import CurrencyVisualizer
 from market_utils import is_taiwan_market_open
 from freshness import evaluate_freshness
+from twse_mis import fetch_twse_quotes, official_close_frame
 from watchlist import enabled_symbols, load_watchlist, symbol_map
 
 
@@ -92,6 +93,46 @@ class CurrencyTracker:
         print(f"  [ERROR] {code} 歷史仍不足 60 天，無法畫完整趨勢圖")
         return False
 
+    def _apply_twse_close(self, code: str, ticker: str, quotes: dict | None = None) -> None:
+        quotes = quotes if quotes is not None else fetch_twse_quotes([ticker])
+        quote = quotes.get(ticker)
+        daily = self._download(ticker, period="1mo", interval="1d")
+        if not daily.empty:
+            daily = daily.copy()
+            if "Date" not in daily.columns:
+                daily = daily.reset_index().rename(columns={daily.index.name or "index": "Date"})
+            stamps = pd.to_datetime(daily["Date"])
+            daily["Date"] = [
+                pd.Timestamp(stamp).tz_localize("Asia/Taipei").replace(hour=13, minute=30).tz_convert("UTC")
+                if pd.Timestamp(stamp).tzinfo is None
+                else pd.Timestamp(stamp).tz_convert("Asia/Taipei").replace(hour=13, minute=30).tz_convert("UTC")
+                for stamp in stamps
+            ]
+            self.storage.save_data(code, daily)
+        if not quote:
+            print(f"  [{code}] TWSE 沒有有效成交價，改用 Yahoo 日線收盤備援")
+            return
+        self.storage.save_data(code, official_close_frame(quote))
+        print(
+            f"  [{code}] TWSE 收盤 {quote['close']} "
+            f"昨收 {quote['previous_close']} @ {quote['timestamp']}"
+        )
+
+    def _refresh_tw_official_closes(self) -> None:
+        tw_items = [
+            item for item in enabled_symbols()
+            if str(item.get("yahoo") or "").endswith(".TW")
+        ]
+        if not tw_items:
+            return
+        try:
+            quotes = fetch_twse_quotes([item["yahoo"] for item in tw_items])
+        except Exception as exc:
+            print(f"[TWSE] 官方收盤讀取失敗，改用 Yahoo 日線：{exc}")
+            quotes = {}
+        for item in tw_items:
+            self._apply_twse_close(item["id"], item["yahoo"], quotes)
+
     def update(self) -> bool:
         """更新所有匯率資料。任一關鍵來源失敗時回傳 False。"""
         print("開始更新匯率資料...\n")
@@ -108,7 +149,10 @@ class CurrencyTracker:
             market_open = is_taiwan_market_open(code)
             latest = self.storage.get_latest_price(code) if file_exists else None
             item = symbol_map().get(code) or {"id": code}
-            holidays = set(load_watchlist().get("taiwan_holidays") or [])
+            watchlist = load_watchlist()
+            holidays = set(watchlist.get("taiwan_holidays") or [])
+            if (item.get("market_hours") or {}).get("us_holidays"):
+                holidays |= set(watchlist.get("us_holidays") or [])
             freshness = evaluate_freshness(
                 item,
                 None if latest is None else latest.get("Date"),
@@ -141,6 +185,8 @@ class CurrencyTracker:
 
                 count = len(df)
                 self.storage.save_data(code, df)
+                if str(ticker).endswith(".TW"):
+                    self._apply_twse_close(code, ticker)
                 latest = self.storage.get_latest_price(code)
                 if latest is None or pd.isna(latest.get('Close')):
                     print(f"  [ERROR] {code} 寫入後仍沒有有效收盤價")
@@ -151,6 +197,8 @@ class CurrencyTracker:
             except Exception as e:
                 print(f"  [ERROR] 更新失敗: {e}")
                 failures.append(code)
+
+        self._refresh_tw_official_closes()
 
         # 2. 計算交叉匯率 NTD vs VND
         if 'NTDVND' not in CURRENCY_PAIRS:

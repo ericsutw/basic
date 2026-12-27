@@ -43,6 +43,8 @@ def is_session_day(item: dict, local_dt: datetime, holidays: set[str]) -> bool:
         return False
     if hours.get("taiwan_holidays") and is_taiwan_holiday(local_dt.date(), holidays):
         return False
+    if hours.get("us_holidays") and local_dt.date().isoformat() in holidays:
+        return False
     return True
 
 
@@ -101,9 +103,12 @@ def evaluate_freshness(item: dict, quote_ts, holidays: set[str], now=None, faile
             "updated_at": times,
         }
 
-    expected = last_session_close(item, now, holidays).astimezone(UTC)
+    expected = last_session_close(item, now, holidays)
+    tz = pytz.timezone(item.get("timezone") or "Asia/Taipei")
+    quote_day = stamp.astimezone(tz).date()
+    expected_day = expected.astimezone(tz).date()
     age_hours = (now - stamp).total_seconds() / 3600
-    lag_hours = (expected - stamp).total_seconds() / 3600
+    lag_hours = (expected.astimezone(UTC) - stamp).total_seconds() / 3600
     fresh_hours = float(item.get("fresh_hours", 6))
     stale_hours = float(item.get("stale_hours", 72))
 
@@ -115,11 +120,11 @@ def evaluate_freshness(item: dict, quote_ts, holidays: set[str], now=None, faile
             status, label = "amber", "稍舊"
         else:
             status, label = "red", "過期"
+    elif quote_day >= expected_day:
+        # Last trading-day data stays normal on nights, weekends, and holidays.
+        status, label = "green", "更新正常"
     else:
-        # Closed sessions: a quote from the last open day is still fresh.
-        if lag_hours <= fresh_hours:
-            status, label = "green", "更新正常"
-        elif lag_hours <= stale_hours or age_hours <= stale_hours:
+        if lag_hours <= stale_hours or age_hours <= stale_hours:
             status, label = "amber", "稍舊"
         else:
             status, label = "red", "過期"

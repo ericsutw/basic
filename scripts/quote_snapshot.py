@@ -25,9 +25,15 @@ def _watchlist():
     return load_watchlist()
 
 
-def _holidays(watchlist=None):
+def _holidays(watchlist=None, item=None):
     data = watchlist or _watchlist()
-    return set(data.get("taiwan_holidays") or [])
+    holidays = set(data.get("taiwan_holidays") or [])
+    hours = (item or {}).get("market_hours") or {}
+    if hours.get("us_holidays"):
+        holidays |= set(data.get("us_holidays") or [])
+    if item is None:
+        holidays |= set(data.get("us_holidays") or [])
+    return holidays
 
 
 def _number(value):
@@ -55,7 +61,7 @@ def is_stale(symbol, quote_ts, now=None, item=None, holidays=None):
     """True when the stored quote is too old to treat as a current price."""
     watchlist = _watchlist()
     item = item or next((row for row in enabled_symbols(watchlist) if row["id"] == symbol), None)
-    holidays = holidays if holidays is not None else _holidays(watchlist)
+    holidays = holidays if holidays is not None else _holidays(watchlist, item)
     result = evaluate_freshness(item or {"id": symbol}, quote_ts, holidays, now=now)
     return result["status"] == "red"
 
@@ -150,7 +156,7 @@ def _gold_quote(storage: GoldPriceStorage, item, holidays, now):
         "buy_price": price,
         "sell_price": _number(latest.get("sell_price")),
     }
-    quote = _attach_freshness(quote, item, holidays, now)
+    quote = _attach_freshness(quote, item, _holidays(item=item), now)
     return quote, str(latest["date"]), previous
 
 
@@ -173,7 +179,7 @@ def _currency_quote(storage: CurrencyStorage, item, holidays, now):
         "timezone": meta["timezone"],
         "source": meta["source"],
     }
-    quote = _attach_freshness(quote, item, holidays, now)
+    quote = _attach_freshness(quote, item, _holidays(item=item), now)
     return quote, str(latest["Date"]), sequence_previous
 
 
