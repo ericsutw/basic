@@ -35,12 +35,15 @@ def test_data_integrity():
 
     # 2. Currencies
     currency_storage = CurrencyStorage()
-    for symbol in ['USDTWD', 'USDVND', 'USDCNY', 'CNYTWD', 'BTC', 'TSMC', 'UMC', 'Creative', 'SPG', 'IntlGold']:
+    from watchlist import enabled_symbols
+    for item in enabled_symbols():
+        symbol = item['id']
+        if item.get('source') == 'bot_gold':
+            continue
         latest = currency_storage.get_latest_price(symbol)
         if latest is not None:
             price = latest.get('Close')
             date = latest.get('Date')
-            # Check for NaN
             import pandas as pd
             if pd.isna(price):
                  logger.error(f"   [FAIL] {symbol}: Value is NaN! (Fix needed)")

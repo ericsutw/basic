@@ -4,7 +4,7 @@ Welcome to your personal Python automation workspace! This project is a collecti
 
 ## 行情追蹤
 
-觀察標的：台銀黃金存摺（本行買入／本行賣出）、BTC、USD/TWD、USD/VND、TWD/VND、USD/CNY、CNY/TWD、台積電 2330、聯電 2303、創意 3443、志強-KY 6768、國際金價 GC=F。儀表板卡片、LINE 摘要與黃金異常波動一律使用 **本行買入價**。
+觀察標的寫在 `data/watchlist.json`（id、顯示名稱、分類、來源、交易時段、警示門檻、啟用旗標）。新增或移除標的只需改這份 JSON。台銀黃金仍是特殊來源，儀表板、LINE 摘要與黃金異常波動一律使用 **本行買入價**。儀表板依分類顯示全部／台股／匯率／黃金／加密貨幣，並以綠／黃／紅標示資料新鮮度。
 
 抓價不需要 LINE 密鑰。在專案根目錄執行：
 

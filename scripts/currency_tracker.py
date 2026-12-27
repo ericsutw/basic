@@ -16,26 +16,24 @@ sys.path.append(str(Path(__file__).parent))
 from currency_storage import CurrencyStorage
 from currency_visualizer import CurrencyVisualizer
 from market_utils import is_taiwan_market_open
+from freshness import evaluate_freshness
+from watchlist import enabled_symbols, load_watchlist, symbol_map
 
-# 定義支援的幣別與 yfinance 代碼
-CURRENCY_PAIRS = {
-    'BTC': {'ticker': 'BTC-USD', 'name': 'Bitcoin (BTC) vs USD'},
-    'USDTWD': {'ticker': 'TWD=X', 'name': 'USD vs NTD (TWD)'},
-    'USDVND': {'ticker': 'VND=X', 'name': 'USD vs VND'},
-    'USDCNY': {'ticker': 'CNY=X', 'name': 'USD vs CNY'},
-    'CNYTWD': {'ticker': 'CNYTWD=X', 'name': 'CNY vs TWD'},
-    'TSMC': {'ticker': '2330.TW', 'name': 'TSMC (2330)'},
-    'UMC': {'ticker': '2303.TW', 'name': 'UMC (2303)'},
-    'Creative': {'ticker': '3443.TW', 'name': 'Creative (3443)'},
-    'SPG': {'ticker': '6768.TW', 'name': 'SPG (6768)'},
-    'IntlGold': {'ticker': 'GC=F', 'name': 'Intl Gold (USD/oz)'},
-    'NTDVND': {'ticker': 'CALCULATED', 'name': 'NTD vs VND (Cross Rate)'}
-}
 
-# Yahoo 日線幾乎沒有 CNYTWD=X 歷史，改抓較長的小時線再交給儲存層收斂成日資料。
-HISTORY_FALLBACKS = {
-    'CNYTWD': [('730d', '1h'), ('60d', '15m')],
-}
+def load_currency_pairs():
+    pairs = {}
+    fallbacks = {}
+    for item in enabled_symbols():
+        if item.get("source") == "bot_gold":
+            continue
+        ticker = "CALCULATED" if item.get("source") == "cross" else item.get("yahoo")
+        pairs[item["id"]] = {"ticker": ticker, "name": item.get("name") or item["id"]}
+        if item.get("history_fallback"):
+            fallbacks[item["id"]] = [tuple(pair) for pair in item["history_fallback"]]
+    return pairs, fallbacks
+
+
+CURRENCY_PAIRS, HISTORY_FALLBACKS = load_currency_pairs()
 
 
 def _flatten_download(df: pd.DataFrame) -> pd.DataFrame:
@@ -108,9 +106,18 @@ class CurrencyTracker:
             file_exists = self.storage.get_file_path(code).exists()
             needs_history = _history_span_days(self.storage, code) < 60
             market_open = is_taiwan_market_open(code)
+            latest = self.storage.get_latest_price(code) if file_exists else None
+            item = symbol_map().get(code) or {"id": code}
+            holidays = set(load_watchlist().get("taiwan_holidays") or [])
+            freshness = evaluate_freshness(
+                item,
+                None if latest is None else latest.get("Date"),
+                holidays,
+            )
+            needs_refresh = freshness.get("status") != "green"
 
-            # 還沒有本地檔、或歷史太短時仍抓一次，否則新標的在收盤後無法進 latest.json。
-            if not market_open and file_exists and not needs_history:
+            # 還沒有本地檔、歷史太短、或現有報價不是綠燈時仍抓一次。
+            if not market_open and file_exists and not needs_history and not needs_refresh:
                 print(f"[{code}] 非交易時段，跳過更新...")
                 continue
 
@@ -146,46 +153,49 @@ class CurrencyTracker:
                 failures.append(code)
 
         # 2. 計算交叉匯率 NTD vs VND
-        print(f"\n[NTDVND] 正在計算交叉匯率 NTD vs VND...")
-        try:
-            df_twd = self.storage.load_data('USDTWD')
-            df_vnd = self.storage.load_data('USDVND')
+        if 'NTDVND' not in CURRENCY_PAIRS:
+            print("\n[NTDVND] 觀察名單未啟用，略過交叉匯率")
+        else:
+            print(f"\n[NTDVND] 正在計算交叉匯率 NTD vs VND...")
+            try:
+                df_twd = self.storage.load_data('USDTWD')
+                df_vnd = self.storage.load_data('USDVND')
 
-            if df_twd.empty or df_vnd.empty:
-                print("  [ERROR] 缺少 USDTWD 或 USDVND 資料，無法計算")
-                failures.append('NTDVND')
-            else:
-                # 確保 Date 是 datetime 格式並轉為 UTC 進行對齊
-                df_twd['Date'] = pd.to_datetime(df_twd['Date'], utc=True)
-                df_vnd['Date'] = pd.to_datetime(df_vnd['Date'], utc=True)
-
-                # 合併資料 (Inner Join by Date)
-                merged = pd.merge(df_twd[['Date', 'Close']], df_vnd[['Date', 'Close']],
-                                 on='Date', how='inner', suffixes=('_TWD', '_VND'))
-
-                if merged.empty:
-                    print("  [WARN] 合併後無重疊時間點，嘗試依日期對稱 (Asof Join)...")
-                    # 如果 15m 時間點沒對上，可以用 asof join
-                    df_twd = df_twd.sort_values('Date')
-                    df_vnd = df_vnd.sort_values('Date')
-                    merged = pd.merge_asof(df_twd[['Date', 'Close']], df_vnd[['Date', 'Close']],
-                                         on='Date', suffixes=('_TWD', '_VND'))
-
-                if merged.empty:
-                    print("  [ERROR] 交叉匯率沒有可對齊的資料")
+                if df_twd.empty or df_vnd.empty:
+                    print("  [ERROR] 缺少 USDTWD 或 USDVND 資料，無法計算")
                     failures.append('NTDVND')
                 else:
-                    # 計算 1 TWD = ? VND
-                    merged['Close'] = merged['Close_VND'] / merged['Close_TWD']
+                    # 確保 Date 是 datetime 格式並轉為 UTC 進行對齊
+                    df_twd['Date'] = pd.to_datetime(df_twd['Date'], utc=True)
+                    df_vnd['Date'] = pd.to_datetime(df_vnd['Date'], utc=True)
 
-                    # 儲存
-                    result = merged[['Date', 'Close']]
-                    self.storage.save_data('NTDVND', result)
-                    print(f"  [OK] 計算完成，共 {len(result)} 筆資料")
+                    # 合併資料 (Inner Join by Date)
+                    merged = pd.merge(df_twd[['Date', 'Close']], df_vnd[['Date', 'Close']],
+                                     on='Date', how='inner', suffixes=('_TWD', '_VND'))
 
-        except Exception as e:
-            print(f"  [ERROR] 計算失敗: {e}")
-            failures.append('NTDVND')
+                    if merged.empty:
+                        print("  [WARN] 合併後無重疊時間點，嘗試依日期對稱 (Asof Join)...")
+                        # 如果 15m 時間點沒對上，可以用 asof join
+                        df_twd = df_twd.sort_values('Date')
+                        df_vnd = df_vnd.sort_values('Date')
+                        merged = pd.merge_asof(df_twd[['Date', 'Close']], df_vnd[['Date', 'Close']],
+                                             on='Date', suffixes=('_TWD', '_VND'))
+
+                    if merged.empty:
+                        print("  [ERROR] 交叉匯率沒有可對齊的資料")
+                        failures.append('NTDVND')
+                    else:
+                        # 計算 1 TWD = ? VND
+                        merged['Close'] = merged['Close_VND'] / merged['Close_TWD']
+
+                        # 儲存
+                        result = merged[['Date', 'Close']]
+                        self.storage.save_data('NTDVND', result)
+                        print(f"  [OK] 計算完成，共 {len(result)} 筆資料")
+
+            except Exception as e:
+                print(f"  [ERROR] 計算失敗: {e}")
+                failures.append('NTDVND')
 
         if failures:
             unique = []
