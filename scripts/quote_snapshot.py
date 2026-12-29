@@ -196,20 +196,19 @@ def detect_alerts(gold_storage=None, currency_storage=None, alerts_file=None):
         with open(alerts_file, "r", encoding="utf-8") as handle:
             configs = json.load(handle).get("alerts", [])
 
-    # Watchlist thresholds are the source of truth for enabled symbols.
-    seen = set()
+    # Fluctuation symbols and thresholds come from the watchlist.
+    # alerts.json only adds extra rules such as price targets.
     merged = []
-    for alert in configs:
-        merged.append(alert)
-        seen.add((alert.get("symbol"), alert.get("type", "fluctuation")))
     for item in items.values():
-        key = (item["id"], "fluctuation")
-        if key not in seen:
-            merged.append({
-                "symbol": item["id"],
-                "type": "fluctuation",
-                "abnormality_threshold": item.get("alert_threshold_pct", 2.0),
-            })
+        merged.append({
+            "symbol": item["id"],
+            "type": "fluctuation",
+            "abnormality_threshold": item.get("alert_threshold_pct", 2.0),
+        })
+    for alert in configs:
+        if alert.get("type", "fluctuation") == "fluctuation":
+            continue
+        merged.append(alert)
 
     now = datetime.now(UTC)
     gold_item = items.get("Gold")

@@ -1,10 +1,27 @@
-# Python Control Center
+# 行情儀表板
 
-Welcome to your personal Python automation workspace! This project is a collection of scripts and tools designed to help you control your computer and automate daily tasks.
+個人行情追蹤：資料存在 CSV，GitHub Pages 顯示儀表板，GitHub Actions 排程抓價，LINE 推播摘要與警示。
 
-## 行情追蹤
+線上儀表板：[https://ericsutw.github.io/basic/](https://ericsutw.github.io/basic/)
 
-觀察標的寫在 `data/watchlist.json`（id、顯示名稱、分類、來源、交易時段、警示門檻、啟用旗標）。新增或移除標的只需改這份 JSON。台銀黃金仍是特殊來源，儀表板、LINE 摘要與黃金異常波動一律使用 **本行買入價**。儀表板依分類顯示全部／台股／匯率／黃金／加密貨幣，並以綠／黃／紅標示資料新鮮度。
+## 觀察名單
+
+抓什麼、板上顯示什麼、LINE 講什麼，都以 `data/watchlist.json` 為準。新增或移除標的只需改這份 JSON（id、顯示名稱、分類、來源、交易時段、警示門檻、是否進入每日摘要、啟用旗標）。
+
+目前啟用 12 檔：BTC、USD/TWD、USD/VND、TWD/VND、USD/CNY、CNY/TWD、台銀黃金、台積電 2330、聯電 2303、創意 3443、志強-KY 6768、國際金價 GC=F。TWD/VND 會抓價並顯示在儀表板，但不進入 LINE 每日摘要。
+
+`data/alerts.json` 只保留額外規則，例如 USD/TWD 跌破 31.0 的到價通知。異常波動的標的與門檻讀觀察名單。
+
+## 資料與黃金買賣價
+
+- 匯率、股票、國際金價寫入 `data/currency/*.csv`。
+- 台銀黃金寫入 `data/gold_prices.csv`，欄位為 `date,buy_price,sell_price,timestamp`。
+- `buy_price` 是台灣銀行黃金存摺 **本行買入價**（銀行向客戶買回）。`sell_price` 是 **本行賣出價**（客戶向銀行買進）。
+- 儀表板、LINE 每日摘要與黃金異常波動一律使用 **本行買入價**。賣出價仍寫進 CSV，不拿來顯示或通知。
+- 黃金抓的是盤後／當日最後一筆掛牌（`/gold/csv/{YYYY-MM}/TWD/1`）。最新牌價超過 10 天時，抓價以失敗結束。
+- 每次成功抓價會寫入 `data/latest.json`，供儀表板漲跌、新鮮度與 LINE 使用。
+
+## 本機抓價
 
 抓價不需要 LINE 密鑰。在專案根目錄執行：
 
@@ -13,43 +30,37 @@ pip install -r requirements.txt
 python scripts/fetch_quotes.py
 ```
 
-這會更新 `data/` 底下的 CSV，並寫入 `data/latest.json`。若台銀回傳瀏覽器驗證頁，腳本會改用本機 Chrome／Chromium（可設 `CHROME_PATH`）。找不到資料表格、回傳空值、或黃金最新日期超過 10 天時，程式以非零狀態結束，不會假裝更新完成。
+這會更新 CSV 與 `data/latest.json`。若台銀回傳瀏覽器驗證頁，腳本會改用本機 Chrome／Chromium（可設 `CHROME_PATH`）。找不到資料、回傳空值、或報價過期時，程式以非零狀態結束。
 
-`.github/workflows/daily_update.yml` 每 30 分鐘抓價並推送 CSV 與 `data/latest.json`，本身不呼叫 LINE。`data/latest.json` 進入 `main` 後，`.github/workflows/notify.yml` 才發送 LINE。沒有 LINE secrets 時，抓價仍可獨立完成。
-
-## Structure
-
-- `scripts/`: Contains individual automation scripts.
-- `lib/`: Shared libraries and utilities.
-- `requirements.txt`: Python dependencies.
-
-## Tools
-
-### System Monitor (`system_monitor.py`)
-
-即時系統監控面板，支援多種視圖切換：
-- **5 種視圖模式**：CPU、記憶體、磁碟 I/O、網路 I/O、程式存活時間
-- **互動式切換**：使用鍵盤快捷鍵 (1-5 或 C/M/D/N/U) 即時切換視圖
-- **即時更新**：自動更新系統資源使用情況
-- **美觀介面**：使用 rich 庫建立彩色終端介面
+只檢查、不發送 LINE：
 
 ```bash
-# 執行系統監控
-python scripts\system_monitor.py
-
-# 自訂參數（顯示 Top 15，每 0.5 秒更新）
-python scripts\system_monitor.py -n 15 -r 0.5
+python scripts/line_messaging.py --from-latest data/latest.json --test
 ```
 
-## Getting Started
+## GitHub Pages 儀表板
 
-1.  **Install Dependencies**:
-    ```bash
-    pip install -r requirements.txt
-    ```
+`index.html` 讀 `data/watchlist.json`、`data/latest.json` 與各標的 CSV。分類頁籤為全部／台股／匯率／黃金／加密貨幣，卡片以綠／黃／紅標示資料新鮮度。點卡片可看 1W／1M／3M／6M／1Y／ALL 趨勢圖。
 
-2.  **Run a Script**:
-    Navigate to the `scripts` directory and run the desired script:
-    ```bash
-    python scripts/your_script_name.py
-    ```
+Pages 來源是 `main` 根目錄。
+
+## GitHub Actions
+
+| Workflow | 何時跑 | 做什麼 |
+|---|---|---|
+| `.github/workflows/daily_update.yml` | 每 30 分鐘，以及每天 04:50 UTC（對準 11:50 ICT）；也可手動觸發 | 執行 `fetch_quotes.py`，把 CSV 與 `data/latest.json` 寫回 `main`。本身不呼叫 LINE。 |
+| `.github/workflows/notify.yml` | `main` 上的 `data/latest.json` 更新後；也可手動觸發 | 讀最新快照發送 LINE，並寫回 `data/alert_state.json`。 |
+| `.github/workflows/health_check.yml` | 每天 00:20 UTC（台北 08:20）；也可手動觸發 | 檢查 `latest.json` 與啟用標的是否過期或缺資料。 |
+
+Actions 需要 **Read and write** 權限，才能把資料 commit 回儲存庫。
+
+## LINE secrets
+
+在 GitHub repository secrets 設定這兩個變數名稱，不要把值寫進程式、README 或 log：
+
+- `LINE_CHANNEL_ACCESS_TOKEN`
+- `LINE_USER_ID`
+
+沒有這兩個 secrets 時，抓價仍可獨立完成；`notify.yml` 會失敗。
+
+每日摘要一天三次，對準 09:00、11:50、16:00 ICT。異常波動與到價通知會去重，同一時間戳不重發。
