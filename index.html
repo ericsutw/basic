@@ -26,6 +26,29 @@
             color: #2c3e50;
         }
 
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            padding: 8px 16px;
+            border: 1px solid #3498db;
+            background: white;
+            color: #3498db;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.95em;
+        }
+
+        .tab-btn.active {
+            background: #3498db;
+            color: white;
+        }
+
         .status-panel {
             display: flex;
             flex-wrap: wrap;
@@ -39,7 +62,7 @@
             padding: 20px;
             border-radius: 10px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            width: 220px;
+            width: 230px;
             text-align: center;
             cursor: pointer;
             transition: transform 0.2s;
@@ -72,7 +95,6 @@
             color: #e74c3c;
         }
 
-        /* 漲用紅 (台灣習慣) 或可改綠 */
         .card .change.down {
             color: #27ae60;
         }
@@ -81,6 +103,26 @@
             font-size: 0.8em;
             color: #95a5a6;
             margin-top: 10px;
+        }
+
+        .badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 0.75em;
+            font-weight: 600;
+        }
+
+        .badge.green { background: #e8f8ef; color: #1e8449; }
+        .badge.amber { background: #fef5e7; color: #b9770e; }
+        .badge.red { background: #fdedec; color: #c0392b; }
+
+        .updated {
+            font-size: 0.72em;
+            color: #7f8c8d;
+            margin-top: 6px;
+            line-height: 1.4;
         }
 
         .chart-container {
@@ -140,8 +182,9 @@
 <body>
     <div class="container">
         <h1>📊 行情儀表板</h1>
-        <div id="status-panel" class="status-panel">
-            <!-- Cards will be injected here -->
+        <div id="list-view">
+            <div id="tabs" class="tabs"></div>
+            <div id="status-panel" class="status-panel"></div>
         </div>
 
         <div id="chart-view" class="chart-container">
@@ -160,92 +203,248 @@
     </div>
 
     <script>
-        const symbols = [
-            { code: 'BTC', name: 'Bitcoin (USD)', file: 'data/currency/BTC.csv', field: 'Close' },
-            { code: 'USDTWD', name: 'USD vs NTD', file: 'data/currency/USDTWD.csv', field: 'Close' },
-            { code: 'USDVND', name: 'USD vs VND', file: 'data/currency/USDVND.csv', field: 'Close' },
-            { code: 'NTDVND', name: 'NTD vs VND', file: 'data/currency/NTDVND.csv', field: 'Close' },
-            { code: 'GOLD', name: 'Gold (TWD/g)', file: 'data/gold_prices.csv', field: 'sell_price', dateField: 'date' }
-        ];
-
+        let watchlist = { categories: [], symbols: [], taiwan_holidays: [] };
+        let latestPayload = { quotes: {} };
+        let cards = [];
+        let activeCategory = 'all';
         let currentSym = null;
         let currentData = [];
         let chartInstance = null;
 
+        function isValidPriceRow(row, dateField, valField) {
+            if (!row || !row[dateField]) return false;
+            const raw = row[valField];
+            if (raw === undefined || raw === null || String(raw).trim() === '') return false;
+            const value = parseFloat(raw);
+            return Number.isFinite(value);
+        }
+
+        async function loadJson(file) {
+            const response = await fetch(file, { cache: 'no-store' });
+            if (!response.ok) throw new Error(`${file} HTTP ${response.status}`);
+            return response.json();
+        }
+
         async function loadData(file) {
-            return new Promise((resolve) => {
+            return new Promise((resolve, reject) => {
                 Papa.parse(file, {
                     download: true,
                     header: true,
                     skipEmptyLines: true,
                     complete: function (results) {
-                        resolve(results.data);
+                        if (results.errors && results.errors.length && (!results.data || results.data.length === 0)) {
+                            reject(results.errors[0]);
+                            return;
+                        }
+                        resolve(results.data || []);
+                    },
+                    error: function (err) {
+                        reject(err);
                     }
                 });
             });
         }
 
-        async function init() {
+        function formatZone(date, timeZone) {
+            return new Intl.DateTimeFormat('sv-SE', {
+                timeZone,
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }).format(date).replace(' ', ' ');
+        }
+
+        function taipeiParts(date) {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Taipei',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                weekday: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }).formatToParts(date);
+            const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+            return map;
+        }
+
+        function isClosedDay(sym, date) {
+            const hours = sym.market_hours || {};
+            if (hours.always_open) return false;
+            const parts = taipeiParts(date);
+            const iso = `${parts.year}-${parts.month}-${parts.day}`;
+            const weekdayMap = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
+            const weekday = weekdayMap[parts.weekday];
+            if (hours.weekdays_only && weekday >= 6) return true;
+            if (hours.days && !hours.days.includes(weekday)) return true;
+            if (hours.taiwan_holidays && (watchlist.taiwan_holidays || []).includes(iso)) return true;
+            if (hours.us_holidays && (watchlist.us_holidays || []).includes(iso)) return true;
+            return false;
+        }
+
+        function freshnessFor(sym, quoteTs, failed) {
+            if (failed || !quoteTs) {
+                return { status: 'red', label: '失敗／缺資料', taipei: '—', saigon: '—' };
+            }
+            const stamp = new Date(quoteTs);
+            if (Number.isNaN(stamp.getTime())) {
+                return { status: 'red', label: '失敗／缺資料', taipei: '—', saigon: '—' };
+            }
+            const now = new Date();
+            const ageHours = (now - stamp) / 36e5;
+            const freshHours = Number(sym.fresh_hours || 6);
+            const staleHours = Number(sym.stale_hours || 72);
+            let status = 'green';
+            let label = '更新正常';
+            const closedNow = isClosedDay(sym, now);
+            if ((sym.market_hours || {}).always_open) {
+                if (ageHours > staleHours) { status = 'red'; label = '過期'; }
+                else if (ageHours > freshHours) { status = 'amber'; label = '稍舊'; }
+            } else if (closedNow) {
+                if (ageHours > staleHours) { status = 'red'; label = '過期'; }
+            } else if (ageHours > staleHours) {
+                status = 'red'; label = '過期';
+            } else if (ageHours > freshHours) {
+                status = 'amber'; label = '稍舊';
+            }
+            return {
+                status,
+                label,
+                taipei: formatZone(stamp, 'Asia/Taipei'),
+                saigon: formatZone(stamp, 'Asia/Saigon')
+            };
+        }
+
+        function renderTabs() {
+            const tabs = document.getElementById('tabs');
+            tabs.innerHTML = '';
+            (watchlist.categories || []).forEach(cat => {
+                const btn = document.createElement('button');
+                btn.className = 'tab-btn' + (cat.id === activeCategory ? ' active' : '');
+                btn.textContent = cat.label;
+                btn.onclick = () => {
+                    activeCategory = cat.id;
+                    renderTabs();
+                    renderCards();
+                };
+                tabs.appendChild(btn);
+            });
+        }
+
+        function renderCards() {
             const panel = document.getElementById('status-panel');
-            panel.innerHTML = ''; // 清空
+            panel.innerHTML = '';
+            cards
+                .filter(card => activeCategory === 'all' || card.sym.category === activeCategory)
+                .forEach(card => panel.appendChild(card.el));
+        }
 
-            for (const sym of symbols) {
+        async function init() {
+            try {
+                watchlist = await loadJson('data/watchlist.json');
+            } catch (e) {
+                console.error('Error loading watchlist:', e);
+                return;
+            }
+            try {
+                latestPayload = await loadJson('data/latest.json');
+            } catch (e) {
+                latestPayload = { quotes: {} };
+            }
+
+            renderTabs();
+            cards = [];
+            const symbols = (watchlist.symbols || []).filter(item => item.enabled !== false);
+
+            for (const item of symbols) {
+                const sym = {
+                    code: item.id,
+                    name: item.name,
+                    file: item.file,
+                    field: item.field || 'Close',
+                    dateField: item.date_field || 'Date',
+                    category: item.category,
+                    market_hours: item.market_hours || {},
+                    fresh_hours: item.fresh_hours,
+                    stale_hours: item.stale_hours
+                };
+                let failed = false;
+                let data = [];
                 try {
-                    let data = await loadData(sym.file);
-                    // 過濾無效資料
-                    const valField = sym.field || 'Close';
-                    const dateField = sym.dateField || 'Date';
-                    data = data.filter(row => row[dateField] && row[valField]);
-
-                    if (data.length === 0) continue;
-
-                    const last = data[data.length - 1];
-                    const prev = data.length > 1 ? data[data.length - 2] : null;
-
-                    const priceValue = parseFloat(last[valField]);
-                    const priceStr = priceValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                    const dateStr = new Date(last[dateField]).toLocaleDateString();
-
-                    // 計算漲跌
-                    let changeHtml = '';
-                    if (prev) {
-                        const prevValue = parseFloat(prev[valField]);
-                        const diff = priceValue - prevValue;
-                        const pct = (diff / prevValue) * 100;
-                        const cls = diff >= 0 ? 'up' : 'down';
-                        const sign = diff >= 0 ? '▲' : '▼';
-                        changeHtml = `<div class="change ${cls}">${sign} ${Math.abs(diff).toFixed(2)} (${Math.abs(pct).toFixed(2)}%)</div>`;
-                    }
-
-                    const card = document.createElement('div');
-                    card.className = 'card';
-                    card.innerHTML = `
-                        <h3>${sym.name}</h3>
-                        <div class="price">${priceStr}</div>
-                        ${changeHtml}
-                        <div class="date">${dateStr}</div>
-                    `;
-                    card.onclick = () => showChart(sym, data);
-                    panel.appendChild(card);
+                    data = await loadData(sym.file);
+                    data = data.filter(row => isValidPriceRow(row, sym.dateField, sym.field));
+                    if (data.length === 0) failed = true;
                 } catch (e) {
                     console.error(`Error loading ${sym.code}:`, e);
+                    failed = true;
                 }
+
+                const quote = (latestPayload.quotes || {})[sym.code] || {};
+                const last = data.length ? data[data.length - 1] : null;
+                const priceValue = Number.isFinite(quote.price) ? Number(quote.price) : (last ? parseFloat(last[sym.field]) : NaN);
+                const priceStr = Number.isFinite(priceValue)
+                    ? priceValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                    : '—';
+                const dateStr = last ? new Date(last[sym.dateField]).toLocaleDateString() : '—';
+
+                let prevValue = Number.isFinite(quote.previous_close) ? Number(quote.previous_close) : NaN;
+                if (!Number.isFinite(prevValue) && last) {
+                    const lastDay = new Date(last[sym.dateField]).toDateString();
+                    for (let i = data.length - 2; i >= 0; i--) {
+                        if (new Date(data[i][sym.dateField]).toDateString() !== lastDay) {
+                            prevValue = parseFloat(data[i][sym.field]);
+                            break;
+                        }
+                    }
+                }
+
+                let changeHtml = '';
+                if (Number.isFinite(priceValue) && Number.isFinite(prevValue) && prevValue !== 0) {
+                    const diff = priceValue - prevValue;
+                    const pct = Number.isFinite(quote.change_percent) ? Number(quote.change_percent) : (diff / prevValue) * 100;
+                    const cls = diff >= 0 ? 'up' : 'down';
+                    const sign = diff >= 0 ? '▲' : '▼';
+                    changeHtml = `<div class="change ${cls}">${sign} ${Math.abs(diff).toFixed(2)} (${Math.abs(pct).toFixed(2)}%)</div>`;
+                }
+
+                const quoteTs = quote.quote_timestamp || (last ? last[sym.dateField] : null);
+                const localFresh = freshnessFor(sym, quoteTs, failed || quote.stale);
+                const fresh = quote.freshness ? {
+                    status: quote.freshness.status,
+                    label: quote.freshness.label,
+                    taipei: (quote.freshness.updated_at || {}).taipei || localFresh.taipei,
+                    saigon: (quote.freshness.updated_at || {}).saigon || localFresh.saigon
+                } : localFresh;
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <h3>${sym.name}</h3>
+                    <div class="price">${priceStr}</div>
+                    ${changeHtml}
+                    <div class="date">${dateStr}</div>
+                    <div class="badge ${fresh.status}">${fresh.label}</div>
+                    <div class="updated">台北 ${fresh.taipei}<br>西貢 ${fresh.saigon}</div>
+                `;
+                if (!failed) card.onclick = () => showChart(sym, data);
+                cards.push({ sym, el: card });
             }
+            renderCards();
         }
 
         function showChart(sym, data) {
             currentSym = sym;
             currentData = data;
-
-            document.getElementById('status-panel').style.display = 'none';
+            document.getElementById('list-view').style.display = 'none';
             document.getElementById('chart-view').style.display = 'block';
             document.getElementById('chart-title').innerText = `${sym.name} 歷史趨勢`;
-
-            // 重置按鈕狀態
             document.querySelectorAll('.range-btn').forEach(btn => btn.classList.remove('active'));
             const defaultBtn = Array.from(document.querySelectorAll('.range-btn')).find(b => b.innerText === '1M');
             if (defaultBtn) defaultBtn.classList.add('active');
-
             renderChart('1M');
         }
 
@@ -260,7 +459,7 @@
             const valField = currentSym.field || 'Close';
             const dateField = currentSym.dateField || 'Date';
 
-            let plotData = [...currentData];
+            let plotData = currentData.filter(d => isValidPriceRow(d, dateField, valField));
             const now = new Date();
             let cutoff = null;
 
@@ -274,7 +473,6 @@
                 plotData = plotData.filter(d => new Date(d[dateField]) >= cutoff);
             }
 
-            // 如果點太多則抽樣 (限制最多 200 點)
             if (plotData.length > 200) {
                 const step = Math.ceil(plotData.length / 200);
                 plotData = plotData.filter((_, i) => i % step === 0);
@@ -311,7 +509,7 @@
 
         function hideChart() {
             document.getElementById('chart-view').style.display = 'none';
-            document.getElementById('status-panel').style.display = 'flex';
+            document.getElementById('list-view').style.display = 'block';
         }
 
         init();

@@ -1,46 +1,45 @@
-import pytz
+import sys
 from datetime import datetime, time
+from pathlib import Path
+
+import pytz
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from watchlist import load_watchlist, symbol_map
+
 
 def is_taiwan_market_open(symbol: str) -> bool:
-    """
-    檢查台灣市場是否在營業時段內
-    
-    時段限制：
-    - 台股 (TSMC, UMC, Creative): 09:00 - 13:30
-    - 台銀金價 (Gold): 09:00 - 15:30
-    - 其他: 24/7 (True)
-    
-    Args:
-        symbol: 標代碼
-    Returns:
-        bool: 是否在營業時段
-    """
-    # 24/7 監控的指標
-    global_indices = ['BTC', 'USDTWD', 'USDVND', 'IntlGold', 'NTDVND']
-    if symbol in global_indices:
+    """Return whether this watchlist symbol should be fetched right now."""
+    watchlist = load_watchlist()
+    item = symbol_map(watchlist).get(symbol)
+    if item is None:
         return True
-        
-    # 取得台灣目前時間
-    tpe_tz = pytz.timezone('Asia/Taipei')
-    now = datetime.now(tpe_tz)
-    
-    # 週六週日休市
-    if now.weekday() >= 5:
+
+    hours = item.get("market_hours") or {}
+    tz = pytz.timezone(item.get("timezone") or "Asia/Taipei")
+    now = datetime.now(tz)
+
+    if hours.get("always_open") or hours.get("weekdays_only"):
+        # FX and similar sources can still be downloaded after the cash session,
+        # including weekends, so Friday's close is not left behind.
+        return True
+
+    holidays = set(watchlist.get("taiwan_holidays") or [])
+    if hours.get("taiwan_holidays") and now.date().isoformat() in holidays:
         return False
-        
-    current_time = now.time()
-    
-    # 依照標的分別判斷
-    if symbol in ['TSMC', 'UMC', 'Creative']:
-        # 台股交易時間 09:00 - 13:30 (加 5 分鐘緩衝)
-        start = time(9, 0)
-        end = time(13, 35)
-        return start <= current_time <= end
-        
-    if symbol == 'Gold':
-        # 台銀金價交易時間 09:00 - 15:30 (加 5 分鐘緩衝)
-        start = time(9, 0)
-        end = time(15, 35)
-        return start <= current_time <= end
-        
-    return True # 預設開啟
+
+    days = hours.get("days")
+    if days and now.isoweekday() not in days:
+        return False
+
+    if hours.get("start") and hours.get("end"):
+        start_h, start_m = [int(part) for part in hours["start"].split(":")]
+        end_h, end_m = [int(part) for part in hours["end"].split(":")]
+        start = time(start_h, start_m)
+        # Keep the existing 5-minute buffer after the published close.
+        end_minutes = end_h * 60 + end_m + 5
+        end = time(end_minutes // 60, end_minutes % 60)
+        return start <= now.time() <= end
+
+    return True

@@ -1,0 +1,262 @@
+{
+  "generated_at": "2026-12-29T08:40:55.351110+08:00",
+  "quotes": {
+    "BTC": {
+      "price": 48976.26953125,
+      "previous_close": 48501.05078125,
+      "change_percent": 0.979811,
+      "quote_timestamp": "2026-12-29T00:30:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance BTC-USD",
+      "freshness": {
+        "status": "green",
+        "label": "更新正常",
+        "age_hours": 0.18,
+        "updated_at": {
+          "taipei": "2026-12-29 08:30",
+          "saigon": "2026-12-29 07:30"
+        }
+      },
+      "stale": false,
+      "name": "Bitcoin (USD)",
+      "category": "crypto"
+    },
+    "USDTWD": {
+      "price": 33.077999114990234,
+      "previous_close": 33.04899978637695,
+      "change_percent": 0.087746,
+      "quote_timestamp": "2026-12-29T00:30:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance TWD=X",
+      "freshness": {
+        "status": "green",
+        "label": "更新正常",
+        "age_hours": 0.18,
+        "updated_at": {
+          "taipei": "2026-12-29 08:30",
+          "saigon": "2026-12-29 07:30"
+        }
+      },
+      "stale": false,
+      "name": "USD vs NTD",
+      "category": "fx"
+    },
+    "USDVND": {
+      "price": 25970.0,
+      "previous_close": 25970.0,
+      "change_percent": 0.0,
+      "quote_timestamp": "2026-12-28T20:00:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance VND=X",
+      "freshness": {
+        "status": "amber",
+        "label": "稍舊",
+        "age_hours": 4.68,
+        "updated_at": {
+          "taipei": "2026-12-29 04:00",
+          "saigon": "2026-12-29 03:00"
+        }
+      },
+      "stale": false,
+      "name": "USD vs VND",
+      "category": "fx"
+    },
+    "NTDVND": {
+      "price": 785.7077692498921,
+      "previous_close": 785.3988542295652,
+      "change_percent": 0.039332,
+      "quote_timestamp": "2026-12-28T20:00:00+00:00",
+      "timezone": "UTC",
+      "source": "Cross rate USDVND / USDTWD",
+      "freshness": {
+        "status": "amber",
+        "label": "稍舊",
+        "age_hours": 4.68,
+        "updated_at": {
+          "taipei": "2026-12-29 04:00",
+          "saigon": "2026-12-29 03:00"
+        }
+      },
+      "stale": false,
+      "name": "NTD vs VND",
+      "category": "fx"
+    },
+    "USDCNY": {
+      "price": 6.671299934387207,
+      "previous_close": 6.670499801635742,
+      "change_percent": 0.011995,
+      "quote_timestamp": "2026-12-28T22:30:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance CNY=X",
+      "freshness": {
+        "status": "amber",
+        "label": "稍舊",
+        "age_hours": 2.18,
+        "updated_at": {
+          "taipei": "2026-12-29 06:30",
+          "saigon": "2026-12-29 05:30"
+        }
+      },
+      "stale": false,
+      "name": "USD vs CNY",
+      "category": "fx"
+    },
+    "CNYTWD": {
+      "price": 4.952300071716309,
+      "previous_close": 4.951099872589111,
+      "change_percent": 0.024241,
+      "quote_timestamp": "2026-12-28T22:45:00+00:00",
+      "timezone": "UTC",
+      "source": "Yahoo Finance CNYTWD=X",
+      "freshness": {
+        "status": "amber",
+        "label": "稍舊",
+        "age_hours": 1.93,
+        "updated_at": {
+          "taipei": "2026-12-29 06:45",
+          "saigon": "2026-12-29 05:45"
+        }
+      },
+      "stale": false,
+      "name": "CNY vs TWD",
+      "category": "fx"
+    },
+    "Gold": {
+      "price": 3796.0,
+      "previous_close": 3843.0,
+      "change_percent": -1.223003,
+      "quote_timestamp": "2026-12-28T00:00:00+08:00",
+      "timezone": "Asia/Taipei",
+      "source": "Bank of Taiwan 黃金存摺 TWD 營業時間本行買入 (rate.bot.com.tw)",
+      "buy_price": 3796.0,
+      "sell_price": 3844.0,
+      "freshness": {
+        "status": "green",
+        "label": "更新正常",
+        "age_hours": 32.68,
+        "updated_at": {
+          "taipei": "2026-12-28 00:00",
+          "saigon": "2026-12-27 23:00"
+        }
+      },
+      "stale": false,
+      "name": "Gold (TWD/g)",
+      "category": "gold"
+    },
+    "TSMC": {
+      "price": 2120.0,
+      "previous_close": 2120.0,
+      "change_percent": 0.0,
+      "quote_timestamp": "2026-12-28T05:30:00+00:00",
+      "timezone": "Asia/Taipei",
+      "source": "Yahoo Finance 2330.TW",
+      "freshness": {
+        "status": "green",
+        "label": "更新正常",
+        "age_hours": 19.18,
+        "updated_at": {
+          "taipei": "2026-12-28 13:30",
+          "saigon": "2026-12-28 12:30"
+        }
+      },
+      "stale": false,
+      "name": "台積電 2330 (TWD)",
+      "category": "tw_stock"
+    },
+    "UMC": {
+      "price": 81.5999984741211,
+      "previous_close": 82.30000305175781,
+      "change_percent": -0.850552,
+      "quote_timestamp": "2026-12-28T05:30:00+00:00",
+      "timezone": "Asia/Taipei",
+      "source": "Yahoo Finance 2303.TW",
+      "freshness": {
+        "status": "green",
+        "label": "更新正常",
+        "age_hours": 19.18,
+        "updated_at": {
+          "taipei": "2026-12-28 13:30",
+          "saigon": "2026-12-28 12:30"
+        }
+      },
+      "stale": false,
+      "name": "聯電 2303 (TWD)",
+      "category": "tw_stock"
+    },
+    "Creative": {
+      "price": 6025.0,
+      "previous_close": 6445.0,
+      "change_percent": -6.51668,
+      "quote_timestamp": "2026-12-28T05:30:00+00:00",
+      "timezone": "Asia/Taipei",
+      "source": "Yahoo Finance 3443.TW",
+      "freshness": {
+        "status": "green",
+        "label": "更新正常",
+        "age_hours": 19.18,
+        "updated_at": {
+          "taipei": "2026-12-28 13:30",
+          "saigon": "2026-12-28 12:30"
+        }
+      },
+      "stale": false,
+      "name": "創意 3443 (TWD)",
+      "category": "tw_stock"
+    },
+    "SPG": {
+      "price": 58.599998474121094,
+      "previous_close": 59.900001525878906,
+      "change_percent": -2.170289,
+      "quote_timestamp": "2026-12-28T05:30:00+00:00",
+      "timezone": "Asia/Taipei",
+      "source": "Yahoo Finance 6768.TW",
+      "freshness": {
+        "status": "green",
+        "label": "更新正常",
+        "age_hours": 19.18,
+        "updated_at": {
+          "taipei": "2026-12-28 13:30",
+          "saigon": "2026-12-28 12:30"
+        }
+      },
+      "stale": false,
+      "name": "志強-KY 6768 (TWD)",
+      "category": "tw_stock"
+    },
+    "IntlGold": {
+      "price": 3612.300048828125,
+      "previous_close": 3609.0,
+      "change_percent": 0.091439,
+      "quote_timestamp": "2026-12-29T00:15:00+00:00",
+      "timezone": "America/New_York",
+      "source": "Yahoo Finance GC=F",
+      "freshness": {
+        "status": "green",
+        "label": "更新正常",
+        "age_hours": 0.43,
+        "updated_at": {
+          "taipei": "2026-12-29 08:15",
+          "saigon": "2026-12-29 07:15"
+        }
+      },
+      "stale": false,
+      "name": "國際金價 (USD/oz)",
+      "category": "gold"
+    }
+  },
+  "alerts": [],
+  "watchlist": [
+    "BTC",
+    "USDTWD",
+    "USDVND",
+    "NTDVND",
+    "USDCNY",
+    "CNYTWD",
+    "Gold",
+    "TSMC",
+    "UMC",
+    "Creative",
+    "SPG",
+    "IntlGold"
+  ]
+}

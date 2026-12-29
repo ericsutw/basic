@@ -35,6 +35,21 @@
             "abnormality_threshold": 2.0
         },
         {
+            "symbol": "SPG",
+            "type": "fluctuation",
+            "abnormality_threshold": 3.0
+        },
+        {
+            "symbol": "USDCNY",
+            "type": "fluctuation",
+            "abnormality_threshold": 1.0
+        },
+        {
+            "symbol": "CNYTWD",
+            "type": "fluctuation",
+            "abnormality_threshold": 1.0
+        },
+        {
             "symbol": "USDTWD",
             "type": "price_target",
             "target_price": 31.0,

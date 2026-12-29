@@ -62,10 +62,8 @@ class CurrencyStorage:
             try:
                 old_df = pd.read_csv(file_path)
                 old_df['Date'] = pd.to_datetime(old_df['Date'], utc=True)
-                
-                # 確保新資料也是 datetime (utc=True)
-                if not pd.api.types.is_datetime64_any_dtype(df['Date']):
-                    df['Date'] = pd.to_datetime(df['Date'], utc=True)
+                df = df.copy()
+                df['Date'] = pd.to_datetime(df['Date'], utc=True)
                 
                 # 合併並去重
                 combined = pd.concat([old_df, df]).drop_duplicates(subset=['Date'], keep='last')
