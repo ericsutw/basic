@@ -50,7 +50,7 @@ Pages 來源是 `main` 根目錄。
 |---|---|---|
 | `.github/workflows/daily_update.yml` | 每 30 分鐘，以及每天 04:50 UTC（對準 11:50 ICT）；也可手動觸發 | 執行 `fetch_quotes.py`，把 CSV 與 `data/latest.json` 寫回 `main`。本身不呼叫 LINE。 |
 | `.github/workflows/notify.yml` | `main` 上的 `data/latest.json` 更新後；也可手動觸發 | 讀最新快照發送 LINE，並寫回 `data/alert_state.json`。 |
-| `.github/workflows/health_check.yml` | 每天 00:20 UTC（台北 08:20）；也可手動觸發 | 檢查 `latest.json` 與啟用標的是否過期或缺資料。 |
+| `.github/workflows/health_check.yml` | 每 2 小時（每小時 20 分 UTC）；也可手動觸發 | 依現在時間重算新鮮度，檢查 `latest.json` 與啟用標的是否過期、缺資料，或觀察名單不一致。 |
 
 Actions 需要 **Read and write** 權限，才能把資料 commit 回儲存庫。
 
