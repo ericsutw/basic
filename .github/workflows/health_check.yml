@@ -2,8 +2,8 @@ name: Quote health check
 
 on:
   schedule:
-    # 每天 00:20 UTC（台北 08:20）檢查一次，避開週末也仍要確認 BTC 等資料。
-    - cron: '20 0 * * *'
+    # 每 2 小時檢查一次。健康檢查會依現在時間重算新鮮度，不只看抓價當下寫入的標章。
+    - cron: '20 */2 * * *'
   workflow_dispatch:
 
 permissions:
