@@ -77,8 +77,11 @@ class GoldPriceStorage:
             except Exception as e:
                 print(f"建立備份時發生錯誤: {e}")
         
-        # 儲存資料
-        df.to_csv(self.data_file, index=False, encoding='utf-8-sig')
+        # 儲存資料。日期維持 YYYY-MM-DD，與既有 CSV 及儀表板一致。
+        to_save = df.copy()
+        if not to_save.empty and 'date' in to_save.columns:
+            to_save['date'] = pd.to_datetime(to_save['date']).dt.strftime('%Y-%m-%d')
+        to_save.to_csv(self.data_file, index=False, encoding='utf-8-sig')
     
     def merge_and_save(self, new_data: pd.DataFrame):
         """

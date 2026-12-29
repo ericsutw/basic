@@ -28,12 +28,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Install Google Chrome
+        run: |
+          if command -v google-chrome >/dev/null 2>&1 || command -v google-chrome-stable >/dev/null 2>&1 || command -v chromium >/dev/null 2>&1 || command -v chromium-browser >/dev/null 2>&1; then
+            exit 0
+          fi
+          sudo apt-get update
+          sudo apt-get install -y wget ca-certificates
+          wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get install -y /tmp/chrome.deb
+
       - name: Run Update Scripts
         run: |
           # 更新匯率資料
           python scripts/currency_tracker.py update
-          
-          # 更新黃金資料
+
+          # 更新黃金資料。抓不到新牌價時必須非零結束，讓 workflow 變紅。
           python scripts/gold_tracker.py update
           
       - name: Send Line Notification
