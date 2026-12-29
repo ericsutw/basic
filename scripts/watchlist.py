@@ -44,7 +44,7 @@ def quote_meta(item: dict) -> dict:
     source = item.get("source")
     yahoo = item.get("yahoo")
     if source == "bot_gold":
-        label = "Bank of Taiwan 黃金存摺 TWD 營業時間本行買入 (rate.bot.com.tw)"
+        label = "Bank of Taiwan 黃金存摺 TWD 盤後最後一筆本行買入 (rate.bot.com.tw)"
     elif source == "cross":
         label = "Cross rate USDVND / USDTWD"
     else:

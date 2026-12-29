@@ -46,7 +46,6 @@ class LineNotifier:
         self.gold_storage = GoldPriceStorage()
         
         base_dir = Path(__file__).parent.parent
-        self.alerts_file = base_dir / 'data' / 'alerts.json'
         self.state_file = base_dir / 'data' / 'alert_state.json'
         self.alert_state = self.load_state()
         
@@ -68,95 +67,23 @@ class LineNotifier:
         except Exception as e:
             print(f"Error saving alert state: {e}")
 
-    def load_alerts(self):
-        if not self.alerts_file.exists():
-            return []
-        with open(self.alerts_file, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-            return data.get('alerts', [])
-
     def check_alerts(self):
-        alerts = self.load_alerts()
-        messages = []
-        
+        """Use the same watchlist-driven detection as data/latest.json."""
+        from quote_snapshot import detect_alerts
+
         print("Checking alerts...")
-        
-        for alert in alerts:
-            symbol = alert['symbol']
-            alert_type = alert.get('type', 'fluctuation')
-            threshold = alert.get('threshold_percent', 5.0)
-            target_price = alert.get('target_price', None)
-            direction = alert.get('direction', 'below') # below or above
-            
-            current_price = 0
-            prev_price = 0
-            name = symbol
-            last_timestamp = ""
-            
-            # Fetch data based on symbol
-            if symbol == 'Gold':
-                stats = self.gold_storage.get_latest_price()
-                if stats:
-                    # 本行買入。賣出價仍留在 CSV，不拿來通知。
-                    current_price = stats['buy_price']
-                    last_timestamp = str(stats.get('date', ''))
-                    # Get previous price
-                    df = self.gold_storage.load_data()
-                    if len(df) > 1:
-                        prev_price = df.iloc[-2]['buy_price']
-                    name = "黃金 (Gold)"
-            else:
-                latest = self.currency_storage.get_latest_price(symbol)
-                if latest is not None:
-                    current_price = latest['Close']
-                    last_timestamp = str(latest.get('Date', ''))
-                    df = self.currency_storage.load_data(symbol)
-                    
-                    if len(df) > 1:
-                        # 取得前一筆資料進行異常偵測 (15分鐘前)
-                        prev_price = df.iloc[-2]['Close']
-            
-            if current_price == 0 or prev_price == 0 or not last_timestamp:
+        messages = []
+        for alert in detect_alerts(self.gold_storage, self.currency_storage):
+            state_key = alert.get("state_key")
+            state_value = alert.get("state_value")
+            message = alert.get("message")
+            if not state_key or not message:
                 continue
-
-            # --- 重複警報抑制 (Alert Suppression) ---
-            state_key = f"{symbol}_{alert_type}"
-            if self.alert_state.get(state_key) == last_timestamp:
-                # 已經通知過了，跳過
+            if self.alert_state.get(state_key) == state_value:
                 continue
-                
-            # Check abnormality flag (User request: >2% change between sequences)
-            # Fetch individual threshold from alert config or default to 2.0
-            alert_threshold = alert.get('abnormality_threshold', 2.0)
-            
-            triggered = False
-            change_pct = ((current_price - prev_price) / prev_price) * 100
-            if abs(change_pct) >= alert_threshold:
-                trend = "🚨 異常變動"
-                indicator = "📈" if change_pct > 0 else "📉"
-                msg = f"{trend} {name}: {current_price:,.2f} {indicator} {abs(change_pct):.2f}% (相較於前次報價)"
-                messages.append(msg)
-                triggered = True
-                
-            # Check price target alert (Existing logic)
-            if alert_type == 'price_target' and target_price:
-                hit = False
-                if direction == 'above' and current_price >= target_price:
-                    hit = True
-                    msg = f"🎯 {name} 到價通知: {current_price:,.2f} (高於 {target_price})"
-                elif direction == 'below' and current_price <= target_price:
-                    hit = True
-                    msg = f"🎯 {name} 到價通知: {current_price:,.2f} (低於 {target_price})"
-                
-                if hit:
-                    messages.append(msg)
-                    triggered = True
-
-            # 如果這次有觸發任何警報，更新狀態
-            if triggered:
-                self.alert_state[state_key] = last_timestamp
-                self.save_state()
-
+            messages.append(message)
+            self.alert_state[state_key] = state_value
+            self.save_state()
         return messages
 
     def get_previous_day_close(self, df, current_date_str):
