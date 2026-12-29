@@ -26,6 +26,17 @@
             color: #2c3e50;
         }
 
+        .snapshot-status {
+            text-align: center;
+            color: #5d6d7e;
+            font-size: 0.92em;
+            margin: -8px 0 18px 0;
+        }
+
+        .snapshot-status.warn {
+            color: #b9770e;
+        }
+
         .tabs {
             display: flex;
             justify-content: center;
@@ -182,6 +193,7 @@
 <body>
     <div class="container">
         <h1>📊 行情儀表板</h1>
+        <div id="snapshot-status" class="snapshot-status">正在讀取最新快照…</div>
         <div id="list-view">
             <div id="tabs" class="tabs"></div>
             <div id="status-panel" class="status-panel"></div>
@@ -335,6 +347,28 @@
             });
         }
 
+        function renderSnapshotStatus(payload, loadError) {
+            const el = document.getElementById('snapshot-status');
+            if (!el) return;
+            if (loadError || !payload || !payload.generated_at) {
+                el.className = 'snapshot-status warn';
+                el.textContent = '無法讀取最新快照，卡片改用 CSV 最後一筆，新鮮度依開頁時間重算。';
+                return;
+            }
+            const stamp = new Date(payload.generated_at);
+            if (Number.isNaN(stamp.getTime())) {
+                el.className = 'snapshot-status warn';
+                el.textContent = '快照時間無法解析，新鮮度依開頁時間重算。';
+                return;
+            }
+            const ageHours = (Date.now() - stamp.getTime()) / 36e5;
+            const taipei = formatZone(stamp, 'Asia/Taipei');
+            const saigon = formatZone(stamp, 'Asia/Saigon');
+            el.className = 'snapshot-status' + (ageHours > 6 ? ' warn' : '');
+            el.textContent = `快照時間：台北 ${taipei} ／ 西貢 ${saigon}`
+                + (ageHours > 6 ? '（已超過 6 小時，標章依開頁時間重算）' : '（標章依開頁時間重算）');
+        }
+
         function renderCards() {
             const panel = document.getElementById('status-panel');
             panel.innerHTML = '';
@@ -350,11 +384,14 @@
                 console.error('Error loading watchlist:', e);
                 return;
             }
+            let latestError = false;
             try {
                 latestPayload = await loadJson('data/latest.json');
             } catch (e) {
                 latestPayload = { quotes: {} };
+                latestError = true;
             }
+            renderSnapshotStatus(latestPayload, latestError);
 
             renderTabs();
             cards = [];
@@ -412,13 +449,7 @@
                 }
 
                 const quoteTs = quote.quote_timestamp || (last ? last[sym.dateField] : null);
-                const localFresh = freshnessFor(sym, quoteTs, failed || quote.stale);
-                const fresh = quote.freshness ? {
-                    status: quote.freshness.status,
-                    label: quote.freshness.label,
-                    taipei: (quote.freshness.updated_at || {}).taipei || localFresh.taipei,
-                    saigon: (quote.freshness.updated_at || {}).saigon || localFresh.saigon
-                } : localFresh;
+                const fresh = freshnessFor(sym, quoteTs, failed);
 
                 const card = document.createElement('div');
                 card.className = 'card';
