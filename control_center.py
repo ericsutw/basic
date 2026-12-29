@@ -1,27 +1,45 @@
 #!/usr/bin/env python3
 """
-Python Control Center
-整合控制中心介面
+本機行情操作選單。
+行情標的讀 data/watchlist.json。
 """
 
 import sys
 import subprocess
 import questionary
+from pathlib import Path
 from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
 from rich import print as rprint
 import os
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
+from watchlist import enabled_symbols
+
 console = Console()
+
+
+def watchlist_quote_symbols():
+    """Enabled watchlist symbols that currency_tracker can chart."""
+    return [item for item in enabled_symbols() if item.get("source") != "bot_gold"]
+
+
+def watchlist_gold_enabled():
+    return any(item.get("source") == "bot_gold" for item in enabled_symbols())
+
+
+def quote_choice_label(item):
+    name = item.get("name") or item["id"]
+    return f"{item['id']} ({name})"
 
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 def show_header():
     clear_screen()
-    title = Text("Python Control Center", style="bold cyan")
-    subtitle = Text("您的個人自動化工作站", style="yellow")
+    title = Text("行情儀表板", style="bold cyan")
+    subtitle = Text("本機操作選單", style="yellow")
     
     panel = Panel(
         Text.assemble(title, "\n", subtitle),
@@ -94,14 +112,14 @@ def gold_tracker_menu():
                 input("\n按 Enter 繼續...")
 
 def currency_tracker_menu():
-    """匯率追蹤子選單"""
+    """匯率／股票／加密貨幣追蹤子選單。標的來自 data/watchlist.json。"""
     while True:
         action = questionary.select(
-            "請選擇匯率功能:",
+            "請選擇行情功能:",
             choices=[
                 "📈 查看趨勢圖 (Show Trend)",
-                "🔄 更新匯率資料 (Update Rates)",
-                "📋 列出目前匯率 (List Rates)",
+                "🔄 更新行情資料 (Update Quotes)",
+                "📋 列出目前報價 (List Quotes)",
                 "🔙 返回主選單"
             ]
         ).ask()
@@ -110,15 +128,14 @@ def currency_tracker_menu():
             break
             
         elif action.startswith("📈"):
-            # 選擇幣別
+            symbols = watchlist_quote_symbols()
+            if not symbols:
+                print("\n觀察名單沒有可畫圖的匯率／股票／加密貨幣標的。")
+                input("\n按 Enter 繼續...")
+                continue
             pair = questionary.select(
-                "選擇幣別:",
-                choices=[
-                    "BTC (Bitcoin)", 
-                    "USDTWD (USD vs NTD)", 
-                    "USDVND (USD vs VND)", 
-                    "NTDVND (NTD vs VND)"
-                ]
+                "選擇標的（來自 data/watchlist.json）:",
+                choices=[quote_choice_label(item) for item in symbols]
             ).ask()
             
             if pair:
@@ -133,12 +150,12 @@ def currency_tracker_menu():
                     subprocess.run([sys.executable, "scripts/currency_tracker.py", "show", code, "--range", range_choice])
 
         elif action.startswith("🔄"):
-            print("\n更新匯率資料...")
+            print("\n更新行情資料...")
             subprocess.run([sys.executable, "scripts/currency_tracker.py", "update"])
             input("\n按 Enter 繼續...")
             
         elif action.startswith("📋"):
-            print("\n目前匯率列表:")
+            print("\n目前報價列表:")
             subprocess.run([sys.executable, "scripts/currency_tracker.py", "list"])
             input("\n按 Enter 繼續...")
 
@@ -192,14 +209,17 @@ def main():
             rprint(update_msg)
             update_msg = None
         
+        menu_choices = [
+            "💱 行情追蹤 (Quotes)",
+            "❌ 離開 (Exit)",
+        ]
+        if watchlist_gold_enabled():
+            menu_choices.insert(0, "💰 黃金價格追蹤 (Gold Tracker)")
+        menu_choices.insert(0, "📊 系統監控 (System Monitor)")
+
         choice = questionary.select(
             "請選擇工具:",
-            choices=[
-                "📊 系統監控 (System Monitor)",
-                "💰 黃金價格追蹤 (Gold Tracker)",
-                "💱 匯率追蹤 (Currency Tracker)",
-                "❌ 離開 (Exit)"
-            ]
+            choices=menu_choices
         ).ask()
         
         if choice == "❌ 離開 (Exit)":
