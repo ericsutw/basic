@@ -8,7 +8,7 @@
 
 抓什麼、板上顯示什麼、LINE 講什麼，都以 `data/watchlist.json` 為準。新增或移除標的只需改這份 JSON（id、顯示名稱、分類、來源、交易時段、警示門檻、是否進入每日摘要、啟用旗標）。
 
-目前啟用 16 檔：BTC、USD/TWD、USD/VND、TWD/VND、USD/CNY、CNY/TWD、台銀黃金、台積電 2330、聯電 2303、創意 3443、志強-KY 6768、寶成 9904、NVIDIA NVDA、AMD、adidas ADS.DE、國際金價 GC=F。上述標的都進入 LINE 每日摘要。清祿鞋業未上市櫃，沒有可用代碼，因此未加入。
+目前啟用 18 檔：BTC、USD/TWD、USD/VND、TWD/VND、USD/CNY、CNY/TWD、台銀黃金、台積電 2330、聯電 2303、創意 3443、志強-KY 6768、寶成 9904、豐泰 9910、鈺齊-KY 9802、NVIDIA NVDA、AMD、adidas ADS.DE、國際金價 GC=F。上述標的都進入 LINE 每日摘要。清祿鞋業未上市櫃，沒有可用代碼，因此未加入。
 
 `data/alerts.json` 只保留額外規則，例如 USD/TWD 跌破 31.0 的到價通知。異常波動的標的與門檻讀觀察名單。
 
