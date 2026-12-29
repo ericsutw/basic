@@ -63,16 +63,22 @@ def test_notification_logic():
         os.environ['LINE_USER_ID'] = 'mock_user'
 
     notifier = LineNotifier()
-    
-    # 1. Check Alerts
+
+    # 1. Check Alerts from the same snapshot LINE uses in production.
     logger.info("   Checking Alerts Logic...")
-    alerts = notifier.check_alerts()
+    latest_path = Path(__file__).resolve().parent.parent / "data" / "latest.json"
+    if latest_path.exists():
+        import json
+        payload = json.loads(latest_path.read_text(encoding="utf-8"))
+        alerts = [item.get("message") for item in payload.get("alerts") or [] if item.get("message")]
+    else:
+        alerts = notifier.check_alerts()
     if alerts:
         for msg in alerts:
             logger.info(f"   [ALERT] {msg}")
     else:
         logger.info("   [INFO] No alerts triggered based on current data.")
-        
+
     # 2. Daily Summary
     logger.info("   Generating Daily Summary...")
     summary = notifier.send_daily_summary()
