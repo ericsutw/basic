@@ -10,7 +10,7 @@
 
 抓什麼、板上顯示什麼、LINE 講什麼，都讀 `data/watchlist.json`。新增或移除標的只需改這份 JSON。
 
-目前啟用 12 檔：BTC、USD/TWD、USD/VND、TWD/VND、USD/CNY、CNY/TWD、台銀黃金、台積電 2330、聯電 2303、創意 3443、志強-KY 6768、國際金價 GC=F。TWD/VND 會抓價並顯示在儀表板，但不進入 LINE 每日摘要。
+目前啟用 16 檔：BTC、USD/TWD、USD/VND、TWD/VND、USD/CNY、CNY/TWD、台銀黃金、台積電 2330、聯電 2303、創意 3443、志強-KY 6768、寶成 9904、NVIDIA NVDA、AMD、adidas ADS.DE、國際金價 GC=F。上述標的都進入 LINE 每日摘要。清祿鞋業未上市櫃，沒有可用代碼，因此未加入。
 
 `data/alerts.json` 只保留額外規則，例如 USD/TWD 跌破 31.0 的到價通知。異常波動的標的與門檻讀觀察名單。
 
@@ -63,7 +63,7 @@ python scripts/line_messaging.py --from-latest data/latest.json --test
 3. 在 **Branch** 選擇 **main**，資料夾選擇 **/(root)**。
 4. 點擊 **Save**。
 
-`index.html` 讀 `data/watchlist.json`、`data/latest.json` 與各標的 CSV。分類頁籤為全部／台股／匯率／黃金／加密貨幣，卡片以綠／黃／紅標示資料新鮮度。
+`index.html` 讀 `data/watchlist.json`、`data/latest.json` 與各標的 CSV。分類頁籤為全部／台股／國際股票／匯率／黃金／加密貨幣，卡片以綠／黃／紅標示資料新鮮度。
 
 ## 專案結構
 
