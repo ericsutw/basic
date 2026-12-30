@@ -1,20 +1,20 @@
 {
-  "generated_at": "2026-12-30T12:55:13.076765+08:00",
+  "generated_at": "2026-12-30T13:07:41.839296+08:00",
   "quotes": {
     "BTC": {
-      "price": 47852.23046875,
+      "price": 48094.87890625,
       "previous_close": 48232.7109375,
-      "change_percent": -0.788843,
-      "quote_timestamp": "2026-12-30T04:45:00+00:00",
+      "change_percent": -0.285765,
+      "quote_timestamp": "2026-12-30T05:00:00+00:00",
       "timezone": "UTC",
       "source": "Yahoo Finance BTC-USD",
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.17,
+        "age_hours": 0.13,
         "updated_at": {
-          "taipei": "2026-12-30 12:45",
-          "saigon": "2026-12-30 11:45"
+          "taipei": "2026-12-30 13:00",
+          "saigon": "2026-12-30 12:00"
         }
       },
       "stale": false,
@@ -22,19 +22,19 @@
       "category": "crypto"
     },
     "USDTWD": {
-      "price": 33.05400085449219,
+      "price": 33.04999923706055,
       "previous_close": 32.99399948120117,
-      "change_percent": 0.181855,
-      "quote_timestamp": "2026-12-30T04:45:00+00:00",
+      "change_percent": 0.169727,
+      "quote_timestamp": "2026-12-30T05:00:00+00:00",
       "timezone": "UTC",
       "source": "Yahoo Finance TWD=X",
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.17,
+        "age_hours": 0.13,
         "updated_at": {
-          "taipei": "2026-12-30 12:45",
-          "saigon": "2026-12-30 11:45"
+          "taipei": "2026-12-30 13:00",
+          "saigon": "2026-12-30 12:00"
         }
       },
       "stale": false,
@@ -51,7 +51,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.42,
+        "age_hours": 0.63,
         "updated_at": {
           "taipei": "2026-12-30 12:30",
           "saigon": "2026-12-30 11:30"
@@ -71,7 +71,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.42,
+        "age_hours": 0.63,
         "updated_at": {
           "taipei": "2026-12-30 12:30",
           "saigon": "2026-12-30 11:30"
@@ -82,19 +82,19 @@
       "category": "fx"
     },
     "USDCNY": {
-      "price": 6.6631999015808105,
+      "price": 6.663300037384033,
       "previous_close": 6.670499801635742,
-      "change_percent": -0.109436,
-      "quote_timestamp": "2026-12-30T04:45:00+00:00",
+      "change_percent": -0.107934,
+      "quote_timestamp": "2026-12-30T05:00:00+00:00",
       "timezone": "UTC",
       "source": "Yahoo Finance CNY=X",
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.17,
+        "age_hours": 0.13,
         "updated_at": {
-          "taipei": "2026-12-30 12:45",
-          "saigon": "2026-12-30 11:45"
+          "taipei": "2026-12-30 13:00",
+          "saigon": "2026-12-30 12:00"
         }
       },
       "stale": false,
@@ -102,19 +102,19 @@
       "category": "fx"
     },
     "CNYTWD": {
-      "price": 4.966700077056885,
+      "price": 4.96649980545044,
       "previous_close": 4.9496002197265625,
-      "change_percent": 0.34548,
-      "quote_timestamp": "2026-12-30T04:45:00+00:00",
+      "change_percent": 0.341433,
+      "quote_timestamp": "2026-12-30T05:00:00+00:00",
       "timezone": "UTC",
       "source": "Yahoo Finance CNYTWD=X",
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.17,
+        "age_hours": 0.13,
         "updated_at": {
-          "taipei": "2026-12-30 12:45",
-          "saigon": "2026-12-30 11:45"
+          "taipei": "2026-12-30 13:00",
+          "saigon": "2026-12-30 12:00"
         }
       },
       "stale": false,
@@ -133,7 +133,7 @@
       "freshness": {
         "status": "amber",
         "label": "稍舊",
-        "age_hours": 36.92,
+        "age_hours": 37.13,
         "updated_at": {
           "taipei": "2026-12-29 00:00",
           "saigon": "2026-12-28 23:00"
@@ -144,16 +144,16 @@
       "category": "gold"
     },
     "TSMC": {
-      "price": 2160.0,
+      "price": 2155.0,
       "previous_close": 2140.0,
-      "change_percent": 0.934579,
+      "change_percent": 0.700935,
       "quote_timestamp": "2026-12-30T05:30:00+00:00",
       "timezone": "Asia/Taipei",
       "source": "Yahoo Finance 2330.TW",
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": -0.58,
+        "age_hours": -0.37,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -164,16 +164,16 @@
       "category": "tw_stock"
     },
     "UMC": {
-      "price": 83.5999984741211,
+      "price": 83.4000015258789,
       "previous_close": 84.80000305175781,
-      "change_percent": -1.4151,
+      "change_percent": -1.650945,
       "quote_timestamp": "2026-12-30T05:30:00+00:00",
       "timezone": "Asia/Taipei",
       "source": "Yahoo Finance 2303.TW",
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": -0.58,
+        "age_hours": -0.37,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -184,16 +184,16 @@
       "category": "tw_stock"
     },
     "Creative": {
-      "price": 6745.0,
+      "price": 6730.0,
       "previous_close": 6625.0,
-      "change_percent": 1.811321,
+      "change_percent": 1.584906,
       "quote_timestamp": "2026-12-30T05:30:00+00:00",
       "timezone": "Asia/Taipei",
       "source": "Yahoo Finance 3443.TW",
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": -0.58,
+        "age_hours": -0.37,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -213,7 +213,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": -0.58,
+        "age_hours": -0.37,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -224,16 +224,16 @@
       "category": "tw_stock"
     },
     "PouChen": {
-      "price": 24.149999618530277,
+      "price": 24.200000762939453,
       "previous_close": 24.299999237060547,
-      "change_percent": -0.617282,
+      "change_percent": -0.411516,
       "quote_timestamp": "2026-12-30T05:30:00+00:00",
       "timezone": "Asia/Taipei",
       "source": "Yahoo Finance 9904.TW",
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": -0.58,
+        "age_hours": -0.37,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -253,7 +253,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": -0.58,
+        "age_hours": -0.37,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -273,7 +273,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": -0.58,
+        "age_hours": -0.37,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -293,7 +293,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 8.42,
+        "age_hours": 8.63,
         "updated_at": {
           "taipei": "2026-12-30 04:30",
           "saigon": "2026-12-30 03:30"
@@ -313,7 +313,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 8.42,
+        "age_hours": 8.63,
         "updated_at": {
           "taipei": "2026-12-30 04:30",
           "saigon": "2026-12-30 03:30"
@@ -333,7 +333,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 12.67,
+        "age_hours": 12.88,
         "updated_at": {
           "taipei": "2026-12-30 00:15",
           "saigon": "2026-12-29 23:15"
@@ -344,19 +344,19 @@
       "category": "intl_stock"
     },
     "IntlGold": {
-      "price": 3559.60009765625,
+      "price": 3565.300048828125,
       "previous_close": 3576.39990234375,
-      "change_percent": -0.469741,
-      "quote_timestamp": "2026-12-30T04:30:00+00:00",
+      "change_percent": -0.310364,
+      "quote_timestamp": "2026-12-30T04:45:00+00:00",
       "timezone": "America/New_York",
       "source": "Yahoo Finance GC=F",
       "freshness": {
-        "status": "green",
-        "label": "更新正常",
-        "age_hours": 0.42,
+        "status": "amber",
+        "label": "稍舊",
+        "age_hours": 0.38,
         "updated_at": {
-          "taipei": "2026-12-30 12:30",
-          "saigon": "2026-12-30 11:30"
+          "taipei": "2026-12-30 12:45",
+          "saigon": "2026-12-30 11:45"
         }
       },
       "stale": false,
