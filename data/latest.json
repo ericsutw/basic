@@ -1,20 +1,20 @@
 {
-  "generated_at": "2026-12-31T04:35:14.209844+08:00",
+  "generated_at": "2026-12-31T05:07:07.541341+08:00",
   "quotes": {
     "BTC": {
-      "price": 48285.171875,
-      "previous_close": 48833.6796875,
-      "change_percent": -1.123216,
-      "quote_timestamp": "2026-12-30T20:30:00+00:00",
+      "price": 48210.859375,
+      "previous_close": 48833.609375,
+      "change_percent": -1.275249,
+      "quote_timestamp": "2026-12-30T21:00:00+00:00",
       "timezone": "UTC",
       "source": "Yahoo Finance BTC-USD",
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.09,
+        "age_hours": 0.12,
         "updated_at": {
-          "taipei": "2026-12-31 04:30",
-          "saigon": "2026-12-31 03:30"
+          "taipei": "2026-12-31 05:00",
+          "saigon": "2026-12-31 04:00"
         }
       },
       "stale": false,
@@ -22,19 +22,19 @@
       "category": "crypto"
     },
     "USDTWD": {
-      "price": 33.047000885009766,
+      "price": 33.04399871826172,
       "previous_close": 33.06399917602539,
-      "change_percent": -0.05141,
-      "quote_timestamp": "2026-12-30T20:30:00+00:00",
+      "change_percent": -0.06049,
+      "quote_timestamp": "2026-12-30T21:00:00+00:00",
       "timezone": "UTC",
       "source": "Yahoo Finance TWD=X",
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.09,
+        "age_hours": 0.12,
         "updated_at": {
-          "taipei": "2026-12-31 04:30",
-          "saigon": "2026-12-31 03:30"
+          "taipei": "2026-12-31 05:00",
+          "saigon": "2026-12-31 04:00"
         }
       },
       "stale": false,
@@ -51,7 +51,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.59,
+        "age_hours": 1.12,
         "updated_at": {
           "taipei": "2026-12-31 04:00",
           "saigon": "2026-12-31 03:00"
@@ -71,7 +71,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.59,
+        "age_hours": 1.12,
         "updated_at": {
           "taipei": "2026-12-31 04:00",
           "saigon": "2026-12-31 03:00"
@@ -91,7 +91,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.59,
+        "age_hours": 1.12,
         "updated_at": {
           "taipei": "2026-12-31 04:00",
           "saigon": "2026-12-31 03:00"
@@ -111,7 +111,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.09,
+        "age_hours": 0.62,
         "updated_at": {
           "taipei": "2026-12-31 04:30",
           "saigon": "2026-12-31 03:30"
@@ -133,7 +133,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 28.59,
+        "age_hours": 29.12,
         "updated_at": {
           "taipei": "2026-12-30 00:00",
           "saigon": "2026-12-29 23:00"
@@ -153,7 +153,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 15.09,
+        "age_hours": 15.62,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -173,7 +173,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 15.09,
+        "age_hours": 15.62,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -193,7 +193,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 15.09,
+        "age_hours": 15.62,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -213,7 +213,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 15.09,
+        "age_hours": 15.62,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -233,7 +233,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 15.09,
+        "age_hours": 15.62,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -253,7 +253,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 15.09,
+        "age_hours": 15.62,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -273,7 +273,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 15.09,
+        "age_hours": 15.62,
         "updated_at": {
           "taipei": "2026-12-30 13:30",
           "saigon": "2026-12-30 12:30"
@@ -293,7 +293,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.09,
+        "age_hours": 0.62,
         "updated_at": {
           "taipei": "2026-12-31 04:30",
           "saigon": "2026-12-31 03:30"
@@ -313,7 +313,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.09,
+        "age_hours": 0.62,
         "updated_at": {
           "taipei": "2026-12-31 04:30",
           "saigon": "2026-12-31 03:30"
@@ -333,7 +333,7 @@
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 7.59,
+        "age_hours": 8.12,
         "updated_at": {
           "taipei": "2026-12-30 21:00",
           "saigon": "2026-12-30 20:00"
@@ -345,15 +345,15 @@
     },
     "IntlGold": {
       "price": 3532.39990234375,
-      "previous_close": 3548.5,
-      "change_percent": -0.453716,
+      "previous_close": 3548.800048828125,
+      "change_percent": -0.462132,
       "quote_timestamp": "2026-12-30T20:00:00+00:00",
       "timezone": "America/New_York",
       "source": "Yahoo Finance GC=F",
       "freshness": {
         "status": "green",
         "label": "更新正常",
-        "age_hours": 0.59,
+        "age_hours": 1.12,
         "updated_at": {
           "taipei": "2026-12-31 04:00",
           "saigon": "2026-12-31 03:00"
